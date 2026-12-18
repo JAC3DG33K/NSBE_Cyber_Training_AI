@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Server Malfunction Animation</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: radial-gradient(ellipse at center, #0d1420 0%, #05080d 100%);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Courier New', monospace;
+    overflow: hidden;
+  }
+
+  h1 {
+    color: #4a9eff;
+    letter-spacing: 4px;
+    margin-bottom: 24px;
+    text-shadow: 0 0 12px rgba(74, 158, 255, 0.6);
+    font-size: 20px;
+  }
+
+  /* ---------- Server rack ---------- */
+  .rack {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 20px;
+    background: linear-gradient(180deg, #131a26, #0b0f16);
+    border: 2px solid #1e2836;
+    border-radius: 8px;
+    box-shadow: 0 0 40px rgba(0,0,0,0.8), inset 0 0 30px rgba(0,0,0,0.5);
+  }
+
+  .rack.shaking { animation: shake 0.12s infinite; }
+  @keyframes shake {
+    0%   { transform: translate(1px, 1px) rotate(0deg); }
+    25%  { transform: translate(-2px, 0px) rotate(-0.3deg); }
+    50%  { transform: translate(2px, -1px) rotate(0.3deg); }
+    75%  { transform: translate(-1px, 2px) rotate(0deg); }
+    100% { transform: translate(1px, -1px) rotate(0.2deg); }
+  }
+
+  /* ---------- Individual server ---------- */
+  .server {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 380px;
+    height: 46px;
+    background: linear-gradient(180deg, #232d3d 0%, #161d29 100%);
+    border: 1px solid #2e3a4d;
+    border-radius: 4px;
+    padding: 0 14px;
+    position: relative;
+    transition: background 0.3s, border-color 0.3s;
+  }
+
+  .server .label {
+    color: #5a728f;
+    font-size: 11px;
+    width: 60px;
+    letter-spacing: 1px;
+  }
+
+  /* Vent slots */
+  .vents {
+    flex: 1;
+    height: 22px;
+    background: repeating-linear-gradient(
+      90deg,
+      #0a0e14 0px, #0a0e14 4px,
+      #1b2330 4px, #1b2330 8px
+    );
+    border-radius: 2px;
+    opacity: 0.8;
+  }
+
+  /* LEDs */
+  .leds { display: flex; gap: 6px; }
+
+  .led {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #1a3320;
+    transition: background 0.2s;
+  }
+  .led.ok {
+    background: #2bff6a;
+    box-shadow: 0 0 8px #2bff6a;
+    animation: pulse 1.4s infinite;
+  }
+  .led.warn {
+    background: #ffc82b;
+    box-shadow: 0 0 8px #ffc82b;
+    animation: pulse 0.5s infinite;
+  }
+  .led.err {
+    background: #ff2b3a;
+    box-shadow: 0 0 10px #ff2b3a;
+    animation: blink-fast 0.15s infinite;
+  }
+  .led.dead {
+    background: #3a1013;
+    box-shadow: none;
+    animation: none;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50%      { opacity: 0.35; }
+  }
+  @keyframes blink-fast {
+    0%, 49%  { opacity: 1; }
+    50%,100% { opacity: 0; }
+  }
+
+  /* ---------- Server states ---------- */
+  .server.warning {
+    border-color: #8f7a2b;
+    animation: flicker 0.4s infinite;
+  }
+  .server.failing {
+    border-color: #ff2b3a;
+    background: linear-gradient(180deg, #3d1518 0%, #200a0c 100%);
+    animation: glitch 0.1s infinite;
+  }
+  .server.dead {
+    border-color: #3a1013;
+    background: linear-gradient(180deg, #14181f, #0b0e12);
+    animation: none;
+  }
+  .server.dead .label { color: #4a3040; }
+
+  @keyframes flicker {
+    0%, 100% { opacity: 1; }
+    50%      { opacity: 0.85; }
+  }
+  @keyframes glitch {
+    0%   { transform: translate(0, 0); filter: none; }
+    20%  { transform: translate(-2px, 1px); filter: hue-rotate(90deg) brightness(1.4); }
+    40%  { transform: translate(2px, -1px); filter: saturate(3); }
+    60%  { transform: translate(-1px, 2px); filter: invert(0.15); }
+    80%  { transform: translate(1px, 0); }
+    100% { transform: translate(0, 0); }
+  }
+
+  /* Error text overlay */
+  .err-text {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ff2b3a;
+    font-size: 11px;
+    letter-spacing: 2px;
+    background: rgba(10, 0, 0, 0.85);
+    border-radius: 4px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .server.dead .err-text,
+  .server.failing .err-text { opacity: 1; }
+
+  /* Sparks */
+  .spark {
+    position: fixed;
+    width: 3px;
+    height: 3px;
+    background: #ffd24a;
+    border-radius: 50%;
+    pointer-events: none;
+    box-shadow: 0 0 6px #ffd24a;
+  }
+
+  /* Status banner */
+  #status {
+    margin-top: 24px;
+    height: 28px;
+    font-size: 16px;
+    letter-spacing: 3px;
+    color: #2bff6a;
+    text-shadow: 0 0 10px currentColor;
+    transition: color 0.3s;
+  }
+  #status.bad { color: #ff2b3a; animation: blink-fast 0.4s infinite; }
+
+  button {
+    margin-top: 16px;
+    background: transparent;
+    border: 1px solid #4a9eff;
+    color: #4a9eff;
+    font-family: inherit;
+    letter-spacing: 2px;
+    padding: 8px 24px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  button:hover {
+    background: #4a9eff;
+    color: #05080d;
+    box-shadow: 0 0 16px rgba(74, 158, 255, 0.6);
+  }
+</style>
+</head>
+<body>
+
+<h1>▚ DATA CENTER — NODE STATUS ▞</h1>
+<div class="rack" id="rack"></div>
+<div id="status">ALL SYSTEMS NOMINAL</div>
+<button onclick="runSequence()">RUN MALFUNCTION SEQUENCE</button>
+
+<script>
+  const SERVER_COUNT = 8;
+  const rack = document.getElementById('rack');
+  const status = document.getElementById('status');
+  let running = false;
+
+  // Build servers
+  function buildRack() {
+    rack.innerHTML = '';
+    for (let i = 0; i < SERVER_COUNT; i++) {
+      const s = document.createElement('div');
+      s.className = 'server';
+      s.innerHTML = `
+        <span class="label">SRV-${String(i).padStart(2, '0')}</span>
+        <div class="vents"></div>
+        <div class="leds">
+          <span class="led ok"></span>
+          <span class="led ok"></span>
+          <span class="led ok"></span>
+        </div>
+        <div class="err-text">KERNEL PANIC — NODE OFFLINE</div>`;
+      rack.appendChild(s);
+    }
+  }
+
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const rand = (a, b) => a + Math.random() * (b - a);
+
+  // Spawn spark particles at a failing server
+  function emitSparks(el) {
+    const rect = el.getBoundingClientRect();
+    for (let i = 0; i < 14; i++) {
+      const sp = document.createElement('div');
+      sp.className = 'spark';
+      document.body.appendChild(sp);
+      const x = rect.left + rand(rect.width * 0.6, rect.width);
+      const y = rect.top + rect.height / 2;
+      sp.style.left = x + 'px';
+      sp.style.top = y + 'px';
+      sp.animate([
+        { transform: 'translate(0,0)', opacity: 1 },
+        { transform: `translate(${rand(-60,60)}px, ${rand(-80,20)}px)`, opacity: 0 }
+      ], { duration: rand(300, 700), easing: 'ease-out' }).onfinish = () => sp.remove();
+    }
+  }
+
+  function setStatus(msg, bad) {
+    status.textContent = msg;
+    status.classList.toggle('bad', !!bad);
+  }
+
+  function setLeds(server, cls) {
+    server.querySelectorAll('.led').forEach(l => l.className = 'led ' + cls);
+  }
+
+  // The malfunction sequence
+  async function runSequence() {
+    if (running) return;
+    running = true;
+
+    buildRack();
+    setStatus('ALL SYSTEMS NOMINAL', false);
+    await sleep(1200);
+
+    const servers = [...rack.children];
+
+    for (let i = 0; i < servers.length; i++) {
+      const s = servers[i];
+
+      // Stage 1: warning
+      s.classList.add('warning');
+      setLeds(s, 'warn');
+      setStatus(`WARNING: SRV-${String(i).padStart(2,'0')} HIGH LOAD`, true);
+      await sleep(rand(400, 800));
+
+      // Stage 2: failing (glitch + sparks)
+      s.classList.remove('warning');
+      s.classList.add('failing');
+      setLeds(s, 'err');
+      rack.classList.add('shaking');
+      emitSparks(s);
+      await sleep(rand(500, 900));
+
+      // Stage 3: dead
+      s.classList.remove('failing');
+      s.classList.add('dead');
+      setLeds(s, 'dead');
+      if (rack.classList.contains('shaking') && i === servers.length - 1) {
+        rack.classList.remove('shaking');
+      }
+
+      const dead = servers.filter(x => x.classList.contains('dead')).length;
+      if (dead === servers.length) {
+        setStatus('☠ TOTAL CATASTROPHIC FAILURE ☠', true);
+        document.body.animate(
+          [{ filter: 'none' }, { filter: 'brightness(2) contrast(2)' }, { filter: 'none' }],
+          { duration: 300 }
+        );
+      } else {
+        setStatus(`NODES OFFLINE: ${dead} / ${servers.length}`, true);
+      }
+      await sleep(rand(250, 600));
+    }
+
+    running = false;
+  }
+
+  buildRack();
+</script>
+</body>
+</html>

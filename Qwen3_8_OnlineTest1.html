@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEURO-SEC // QUANTUM PROTOCOLS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #050508;
+            --bg-panel: #0a0c12;
+            --neon-cyan: #00f3ff;
+            --neon-pink: #ff003c;
+            --neon-green: #00ff41;
+            --neon-yellow: #fcee0a;
+            --text-main: #d1d5db;
+            --border-glow: 0 0 5px var(--neon-cyan), 0 0 10px var(--neon-cyan);
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: 'Share Tech Mono', monospace;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* CRT Scanline Overlay */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.15) 50%);
+            background-size: 100% 4px;
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        /* Glitch Effect */
+        @keyframes glitch {
+            0% { transform: translate(0); }
+            20% { transform: translate(-2px, 2px); }
+            40% { transform: translate(-2px, -2px); }
+            60% { transform: translate(2px, 2px); }
+            80% { transform: translate(2px, -2px); }
+            100% { transform: translate(0); }
+        }
+
+        @keyframes flicker {
+            0%, 19.999%, 22%, 62.999%, 64%, 64.999%, 70%, 100% { opacity: 1; }
+            20%, 21.999%, 63%, 63.999%, 65%, 69.999% { opacity: 0.4; }
+        }
+
+        .header {
+            text-align: center;
+            padding: 40px 20px;
+            border-bottom: 2px solid var(--neon-cyan);
+            background: linear-gradient(180deg, rgba(0,243,255,0.1) 0%, transparent 100%);
+            position: relative;
+        }
+
+        .header h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 3rem;
+            color: var(--neon-cyan);
+            text-shadow: var(--border-glow);
+            letter-spacing: 5px;
+            margin: 0;
+            animation: flicker 5s infinite;
+        }
+
+        .header .subtitle {
+            color: var(--neon-pink);
+            font-size: 1.2rem;
+            margin-top: 10px;
+            text-shadow: 0 0 5px var(--neon-pink);
+        }
+
+        .terminal-prompt {
+            color: var(--neon-green);
+            margin-top: 20px;
+            font-size: 0.9rem;
+            text-align: left;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            background: rgba(0,0,0,0.5);
+            padding: 15px;
+            border-left: 3px solid var(--neon-green);
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        .module {
+            background: var(--bg-panel);
+            border: 1px solid #1f2937;
+            border-left: 4px solid var(--neon-cyan);
+            margin-bottom: 30px;
+            padding: 25px;
+            position: relative;
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .module:hover {
+            border-left-color: var(--neon-pink);
+            box-shadow: 0 0 25px rgba(255, 0, 60, 0.2);
+        }
+
+        .module h2 {
+            font-family: 'Orbitron', sans-serif;
+            color: var(--neon-cyan);
+            font-size: 1.5rem;
+            margin-top: 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .module h2::before {
+            content: "//";
+            color: var(--neon-pink);
+        }
+
+        .module p, .module ul {
+            line-height: 1.6;
+            color: #9ca3af;
+        }
+
+        .module ul {
+            padding-left: 20px;
+        }
+
+        .module li::marker {
+            color: var(--neon-green);
+        }
+
+        .highlight {
+            color: var(--neon-yellow);
+            font-weight: bold;
+            text-shadow: 0 0 5px rgba(252, 238, 10, 0.5);
+        }
+
+        .code-block {
+            background: #000;
+            border: 1px solid #333;
+            padding: 15px;
+            margin: 15px 0;
+            color: var(--neon-green);
+            font-size: 0.9rem;
+            overflow-x: auto;
+        }
+
+        /* Quiz Section */
+        .quiz-container {
+            background: #0d0215;
+            border: 2px solid var(--neon-pink);
+            padding: 30px;
+            box-shadow: 0 0 30px rgba(255, 0, 60, 0.3);
+            margin-top: 50px;
+        }
+
+        .quiz-container h2 {
+            color: var(--neon-pink);
+            font-family: 'Orbitron', sans-serif;
+            text-align: center;
+            text-shadow: 0 0 10px var(--neon-pink);
+        }
+
+        .question-block {
+            margin-bottom: 30px;
+            border-bottom: 1px dashed #333;
+            padding-bottom: 20px;
+        }
+
+        .question-block:last-of-type {
+            border-bottom: none;
+        }
+
+        .q-text {
+            font-size: 1.1rem;
+            color: var(--neon-cyan);
+            margin-bottom: 15px;
+        }
+
+        .options label {
+            display: block;
+            padding: 10px;
+            margin: 5px 0;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .options label:hover {
+            background: rgba(0, 243, 255, 0.1);
+            border-color: var(--neon-cyan);
+        }
+
+        .options input[type="radio"] {
+            accent-color: var(--neon-pink);
+            margin-right: 10px;
+        }
+
+        .submit-btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            background: transparent;
+            border: 2px solid var(--neon-green);
+            color: var(--neon-green);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.2rem;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            transition: all 0.3s;
+            margin-top: 20px;
+        }
+
+        .submit-btn:hover {
+            background: var(--neon-green);
+            color: #000;
+            box-shadow: 0 0 20px var(--neon-green);
+        }
+
+        .result-box {
+            display: none;
+            margin-top: 30px;
+            padding: 20px;
+            text-align: center;
+            font-size: 1.5rem;
+            font-family: 'Orbitron', sans-serif;
+            border: 2px solid;
+            animation: glitch 0.3s infinite;
+        }
+
+        .result-box.success {
+            color: var(--neon-green);
+            border-color: var(--neon-green);
+            background: rgba(0, 255, 65, 0.1);
+            text-shadow: 0 0 15px var(--neon-green);
+        }
+
+        .result-box.fail {
+            color: var(--neon-pink);
+            border-color: var(--neon-pink);
+            background: rgba(255, 0, 60, 0.1);
+            text-shadow: 0 0 15px var(--neon-pink);
+        }
+
+        .footer {
+            text-align: center;
+            padding: 30px;
+            color: #4b5563;
+            border-top: 1px solid #1f2937;
+            margin-top: 50px;
+            font-size: 0.8rem;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>NEURO-SEC</h1>
+        <div class="subtitle">QUANTUM RESILIENCE PROTOCOLS // E-LEARNING TERMINAL</div>
+        <div class="terminal-prompt">
+            > SYSTEM DATE: 2026.12.06<br>
+            > INITIATING KNOWLEDGE DOWNLOAD...<br>
+            > TARGET: POST-QUANTUM CRYPTOGRAPHY (PQC) & DATA CONTROLS<br>
+            > STATUS: <span style="color: var(--neon-green);">CONNECTED</span>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- MODULE 1 -->
+        <div class="module">
+            <h2>DATA HANDLING: THE HNDL THREAT</h2>
+            <p>In 2026, the primary threat isn't just live interception—it's <span class="highlight">"Harvest Now, Decrypt Later" (HNDL)</span>. Adversaries are currently stockpiling encrypted corporate and state data, waiting for Cryptographically Relevant Quantum Computers (CRQCs) to break RSA and ECC.</p>
+            <ul>
+                <li><span class="highlight">Data Shelf-Life Classification:</span> Any data requiring confidentiality for >10 years must be treated as already compromised if encrypted with legacy algorithms.</li>
+                <li><span class="highlight">Quantum-Safe Enclaves:</span> Isolate high-value intellectual property in air-gapped or PQC-encrypted vaults.</li>
+                <li><span class="highlight">Retention Purges:</span> Implement aggressive data minimization. If you don't hold the data, quantum adversaries can't decrypt it.</li>
+            </ul>
+            <div class="code-block">
+                $ sudo classify --shelf-life 15y --encryption ML-KEM-1024<br>
+                $ WARNING: Legacy RSA-2048 flagged for immediate migration.
+            </div>
+        </div>
+
+        <!-- MODULE 2 -->
+        <div class="module">
+            <h2>DATA TRANSFER: QKD vs PQC TUNNELS</h2>
+            <p>Transferring data in the quantum era requires a dual-track approach. You must understand the physical vs. mathematical divide.</p>
+            <ul>
+                <li><span class="highlight">Quantum Key Distribution (QKD):</span> Uses quantum mechanics (entanglement/photon polarization) to exchange keys. If a hacker intercepts the key, the quantum state collapses, alerting the sender. <i>Requires dedicated fiber or satellite links.</i></li>
+                <li><span class="highlight">Post-Quantum Cryptography (PQC):</span> Mathematical algorithms (Lattice-based, Hash-based) that run on classical hardware but are resistant to Shor's Algorithm. Used for standard TLS/SSL internet transfers.</li>
+            </ul>
+            <div class="code-block">
+                // 2026 Standard Hybrid Handshake<br>
+                Client -> Server: TLS 1.3 + Hybrid (X25519 + ML-KEM-768)<br>
+                Status: Quantum-Resistant Tunnel Established.
+            </div>
+        </div>
+
+        <!-- MODULE 3 -->
+        <div class="module">
+            <h2>ENCRYPTION: CRYPTO-AGILITY</h2>
+            <p>Quantum threats evolve. Hardcoding algorithms into your mainframe is a death sentence. You must implement <span class="highlight">Crypto-Agility</span>.</p>
+            <ul>
+                <li><span class="highlight">Algorithm Abstraction:</span> Decouple cryptographic primitives from application logic. Swap NIST FIPS 203 (ML-KEM) for future standards without rewriting the core stack.</li>
+                <li><span class="highlight">Hybrid Certificates:</span> Combine classical (ECC) with post-quantum (ML-DSA) to ensure backward compatibility while securing against quantum breaches.</li>
+                <li><span class="highlight">Inventory Audits:</span> Continuous scanning of the network for shadow cryptography and hardcoded legacy keys.</li>
+            </ul>
+        </div>
+
+        <!-- QUIZ MODULE -->
+        <div class="quiz-container">
+            <h2>[ SECURITY CLEARANCE QUIZ ]</h2>
+            <p style="text-align: center; color: #9ca3af;">Prove your comprehension to maintain network access.</p>
+
+            <form id="quantumQuiz">
+                <div class="question-block">
+                    <div class="q-text">01. What is the primary motivation for implementing quantum-safe data handling controls TODAY, before quantum computers are fully mature?</div>
+                    <div class="options">
+                        <label><input type="radio" name="q1" value="a"> To speed up data transfer rates via fiber optics.</label>
+                        <label><input type="radio" name="q1" value="b"> To prevent "Harvest Now, Decrypt Later" (HNDL) attacks.</label>
+                        <label><input type="radio" name="q1" value="c"> To comply with legacy ISO 9001 standards.</label>
+                    </div>
+                </div>
+
+                <div class="question-block">
+                    <div class="q-text">02. Which technology relies on the physical properties of quantum mechanics (like photon states) to detect eavesdropping during key exchange?</div>
+                    <div class="options">
+                        <label><input type="radio" name="q2" value="a"> Lattice-based Cryptography</label>
+                        <label><input type="radio" name="q2" value="b"> Quantum Key Distribution (QKD)</label>
+                        <label><input type="radio" name="q2" value="c"> Hash-based Signatures</label>
+                    </div>
+                </div>
+
+                <div class="question-block">
+                    <div class="q-text">03. In the context of 2026 encryption standards, what does "Crypto-Agility" mean?</div>
+                    <div class="options">
+                        <label><input type="radio" name="q3" value="a"> The ability of a quantum computer to switch between classical and quantum states.</label>
+                        <label><input type="radio" name="q3" value="b"> The capacity to seamlessly transition between cryptographic algorithms without systemic overhaul.</label>
+                        <label><input type="radio" name="q3" value="c"> Using AI to automatically guess encryption keys.</label>
+                    </div>
+                </div>
+
+                <div class="question-block">
+                    <div class="q-text">04. When establishing a secure transfer tunnel in 2026, what is the recommended NIST approach for key encapsulation?</div>
+                    <div class="options">
+                        <label><input type="radio" name="q4" value="a"> Rely solely on RSA-4096.</label>
+                        <label><input type="radio" name="q4" value="b"> Use a Hybrid approach (e.g., Classical ECC + Post-Quantum ML-KEM).</label>
+                        <label><input type="radio" name="q4" value="c"> Disable encryption to improve latency.</label>
+                    </div>
+                </div>
+
+                <button type="button" class="submit-btn" onclick="checkQuiz()">EXECUTE AUTHENTICATION</button>
+            </form>
+
+            <div id="resultBox" class="result-box"></div>
+        </div>
+    </div>
+
+    <div class="footer">
+        NEURO-SEC CORP // TERMINAL v9.4.2 // DECEMBER 2026<br>
+        UNAUTHORIZED ACCESS WILL BE MET WITH LETHAL ICE COUNTERMEASURES.
+    </div>
+
+    <script>
+        function checkQuiz() {
+            const form = document.getElementById('quantumQuiz');
+            const answers = {
+                q1: 'b',
+                q2: 'b',
+                q3: 'b',
+                q4: 'b'
+            };
+            
+            let score = 0;
+            let answered = 0;
+
+            for (let q in answers) {
+                const selected = form.querySelector(`input[name="${q}"]:checked`);
+                if (selected) {
+                    answered++;
+                    if (selected.value === answers[q]) {
+                        score++;
+                    }
+                }
+            }
+
+            const resultBox = document.getElementById('resultBox');
+            resultBox.style.display = 'block';
+
+            if (answered < 4) {
+                resultBox.className = 'result-box fail';
+                resultBox.innerText = 'ERROR: INCOMPLETE DATA STREAM. ANSWER ALL PROMPTS.';
+                return;
+            }
+
+            if (score === 4) {
+                resultBox.className = 'result-box success';
+                resultBox.innerHTML = 'ACCESS GRANTED<br><span style="font-size: 0.8rem; font-family: Share Tech Mono;">CLEARANCE LEVEL: QUANTUM-SECURE. WELCOME, NETRUNNER.</span>';
+            } else {
+                resultBox.className = 'result-box fail';
+                resultBox.innerHTML = 'CONNECTION SEVERED<br><span style="font-size: 0.8rem; font-family: Share Tech Mono;">SECURITY BREACH DETECTED. SCORE: ' + score + '/4. REVIEW PROTOCOLS AND RE-JACK IN.</span>';
+            }
+            
+            resultBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    </script>
+</body>
+</html>

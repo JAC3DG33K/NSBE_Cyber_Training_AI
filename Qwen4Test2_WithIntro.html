@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QUANTUM//VAULT — Data Protection in the Quantum Era</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap');
+:root{
+  --cyan:#00fff7; --magenta:#ff00c8; --purple:#9d00ff;
+  --yellow:#f5ff00; --green:#00ff66; --red:#ff0044; --bg:#05020f;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  background:var(--bg); color:#d0f0ff; font-family:'Share Tech Mono',monospace;
+  background-image:radial-gradient(ellipse at 20% 10%,rgba(157,0,255,.15),transparent 50%),
+                   radial-gradient(ellipse at 80% 90%,rgba(0,255,247,.1),transparent 50%);
+  overflow-x:hidden;
+}
+body::after{
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:999;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.15) 0 2px,transparent 2px 4px);
+}
+
+/* ===== BOOT TERMINAL INTRO ===== */
+#boot{position:fixed;inset:0;z-index:2000;background:#020108;display:flex;
+  align-items:center;justify-content:center;transition:opacity .6s,transform .6s}
+#boot.done{opacity:0;transform:scale(1.06);pointer-events:none}
+.terminal{width:min(760px,92vw);max-height:82vh;display:flex;flex-direction:column;
+  background:rgba(5,2,15,.95);border:1px solid var(--green);
+  box-shadow:0 0 30px rgba(0,255,102,.35);
+  clip-path:polygon(0 0,calc(100% - 24px) 0,100% 24px,100% 100%,24px 100%,0 calc(100% - 24px))}
+.tbar{display:flex;align-items:center;gap:8px;padding:10px 16px;
+  background:rgba(0,255,102,.08);border-bottom:1px solid rgba(0,255,102,.4)}
+.dot{width:12px;height:12px;border-radius:50%}
+.dot.r{background:var(--red);box-shadow:0 0 8px var(--red)}
+.dot.y{background:var(--yellow);box-shadow:0 0 8px var(--yellow)}
+.dot.g{background:var(--green);box-shadow:0 0 8px var(--green)}
+.ttitle{margin-left:10px;font-size:.8rem;letter-spacing:2px;color:var(--green);
+  text-shadow:0 0 8px var(--green)}
+#log{padding:20px;min-height:340px;overflow-y:auto;font-size:.95rem;line-height:1.65;text-align:left}
+#log .line{white-space:pre-wrap;word-break:break-word}
+.c-g{color:var(--green);text-shadow:0 0 6px rgba(0,255,102,.6)}
+.c-c{color:var(--cyan);text-shadow:0 0 6px rgba(0,255,247,.6)}
+.c-m{color:var(--magenta);text-shadow:0 0 6px rgba(255,0,200,.6)}
+.c-y{color:var(--yellow);text-shadow:0 0 6px rgba(245,255,0,.6)}
+.c-r{color:var(--red);text-shadow:0 0 6px rgba(255,0,68,.6)}
+.c-d{color:rgba(208,240,255,.5)}
+.cursor{display:inline-block;width:9px;height:1.1em;background:var(--green);
+  vertical-align:text-bottom;animation:blink .8s steps(1) infinite;box-shadow:0 0 8px var(--green)}
+@keyframes blink{50%{opacity:0}}
+#skip{padding:10px 20px;border-top:1px solid rgba(0,255,102,.3);font-size:.75rem;
+  color:rgba(0,255,102,.6);letter-spacing:2px;cursor:pointer;text-align:right}
+#skip:hover{color:var(--green);text-shadow:0 0 8px var(--green)}
+
+/* ===== MAIN PAGE ===== */
+header{padding:60px 20px 30px;text-align:center}
+h1{font-family:'Orbitron';font-size:clamp(1.6rem,5vw,3.2rem);letter-spacing:4px;
+  color:var(--cyan);text-shadow:0 0 10px var(--cyan),0 0 40px var(--purple);animation:flicker 4s infinite}
+@keyframes flicker{0%,93%,95%,100%{opacity:1}94%{opacity:.4}}
+.sub{color:var(--magenta);letter-spacing:3px;margin-top:8px;font-size:.9rem}
+.wrap{max-width:900px;margin:0 auto;padding:20px}
+.card{background:rgba(15,8,40,.85);border:1px solid var(--purple);padding:24px;
+  margin-bottom:24px;box-shadow:0 0 20px rgba(157,0,255,.25);
+  clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px))}
+h2{font-family:'Orbitron';color:var(--yellow);letter-spacing:2px;font-size:1.1rem;
+  margin-bottom:14px;text-shadow:0 0 8px rgba(245,255,0,.5)}
+.q{color:#fff;margin-bottom:12px}
+.opts{display:grid;gap:8px}
+.opt{background:rgba(0,255,247,.05);border:1px solid rgba(0,255,247,.35);padding:10px 14px;
+  cursor:pointer;transition:.2s;color:#d0f0ff;font-family:inherit;text-align:left;font-size:.9rem}
+.opt:hover{background:rgba(0,255,247,.15);box-shadow:0 0 12px rgba(0,255,247,.4)}
+.opt.correct{border-color:var(--green);background:rgba(0,255,102,.15);color:var(--green)}
+.opt.wrong{border-color:var(--red);background:rgba(255,0,68,.15);color:var(--red);animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.explain{display:none;margin-top:10px;padding:10px;border-left:3px solid var(--cyan);
+  background:rgba(0,255,247,.06);font-size:.85rem;color:#aee}
+#score{position:sticky;bottom:0;background:rgba(5,2,15,.95);border-top:1px solid var(--magenta);
+  text-align:center;padding:14px;font-family:'Orbitron';letter-spacing:2px;color:var(--magenta);
+  text-shadow:0 0 10px var(--magenta);z-index:500}
+.bar{height:6px;background:rgba(255,255,255,.08);margin-top:6px}
+.bar>div{height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--magenta));
+  transition:width .4s;box-shadow:0 0 10px var(--cyan)}
+</style>
+</head>
+<body>
+
+<!-- ===== TERMINAL BOOT INTRO ===== -->
+<div id="boot">
+  <div class="terminal">
+    <div class="tbar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+      <span class="ttitle">quantum_vault — secure_shell v3.7</span></div>
+    <div id="log"></div>
+    <div id="skip">[ PRESS ENTER / CLICK TO SKIP ]</div>
+  </div>
+</div>
+
+<header>
+  <h1>QUANTUM//VAULT</h1>
+  <div class="sub">&gt; CONTROLS FOR HANDLING, TRANSFERRING & ENCRYPTING DATA IN THE QUANTUM ERA_</div>
+</header>
+
+<div class="wrap">
+  <div class="card">
+    <h2>// MODULE 01 — THREAT LANDSCAPE: HARVEST NOW, DECRYPT LATER</h2>
+    <div class="q">Q1: What is the "store now, decrypt later" attack?</div>
+    <div class="opts">
+      <button class="opt" data-ok="0">Encrypting data twice for redundancy</button>
+      <button class="opt" data-ok="1">Adversaries collecting encrypted data today to break it later with a future quantum computer</button>
+      <button class="opt" data-ok="0">A denial-of-service attack on QKD satellites</button>
+    </div>
+    <div class="explain">Because data encrypted today with classical algorithms could be decrypted by a future cryptographically relevant quantum computer (CRQC), sensitive data must be protected as if it will be read years from now.</div>
+  </div>
+
+  <div class="card">
+    <h2>// MODULE 02 — POST-QUANTUM CRYPTOGRAPHY (PQC) CONTROLS</h2>
+    <div class="q">Q2: Which algorithms form the core of NIST's post-quantum standards (2024)?</div>
+    <div class="opts">
+      <button class="opt" data-ok="0">DES and 3DES</button>
+      <button class="opt" data-ok="0">MD5 and SHA-1</button>
+      <button class="opt" data-ok="1">ML-KEM (Kyber) and ML-DSA (Dilithium)</button>
+    </div>
+    <div class="explain">NIST standardized ML-KEM (key encapsulation, lattice-based) and ML-DSA (digital signatures). SLH-DSA (SPHINCS+, hash-based) is a supplementary standard. These replace RSA/ECC for quantum resistance.</div>
+  </div>
+
+  <div class="card">
+    <h2>// MODULE 03 — CRYPTOGRAPHIC MIGRATION (CRYPTOGRAPHY AGILITY)</h2>
+    <div class="q">Q3: What is a crypto-agile architecture?</div>
+    <div class="opts">
+      <button class="opt" data-ok="1">A design that lets you swap algorithms/keys without re-engineering systems as standards evolve</button>
+      <button class="opt" data-ok="0">Using the strongest algorithm only, regardless of cost</button>
+      <button class="opt" data-ok="0">Randomizing keys on every boot</button>
+    </div>
+    <div class="explain">Inventory all crypto usage, prioritize protecting data with long lifespans first, and build systems where algorithms are configurable — essential because PQC standards are young and may need updates.</div>
+  </div>
+
+  <div class="card">
+    <h2>// MODULE 04 — SECURE DATA TRANSFER</h2>
+    <div class="q">Q4: The "Hybrid key exchange" approach used by TLS 1.3 in browsers today combines:</div>
+    <div class="opts">
+      <button class="opt" data-ok="0">Two different classical algorithms for redundancy</button>
+      <button class="opt" data-ok="1">Classical key exchange (e.g., ECDH) with a PQC mechanism (e.g., Kyber) so a break in either doesn't compromise the session</button>
+      <button class="opt" data-ok="0">Symmetric encryption only</button>
+    </div>
+    <div class="explain">Hybrid exchange provides transitional security: even if one algorithm is later broken, the other still protects the key material.</div>
+  </div>
+
+  <div class="card">
+    <h2>// MODULE 05 — QUANTUM KEY DISTRIBUTION (QKD) & KEY MANAGEMENT</h2>
+    <div class="q">Q5: Which statement about QKD is accurate?</div>
+    <div class="opts">
+      <button class="opt" data-ok="0">QKD replaces all need for key management</button>
+      <button class="opt" data-ok="0">QKD is unbreakable by any means, classical or quantum</button>
+      <button class="opt" data-ok="1">QKD uses quantum channels (e.g., BB84) to detect eavesdropping, but still requires authentication and complements — not replaces — PQC</button>
+    </div>
+    <div class="explain">QKD's security rests on physics (no-cloning, measurement disturbance), but real deployments need authenticated classical channels, trusted hardware, and layered defense. Keys still must be stored and rotated securely.</div>
+  </div>
+</div>
+
+<div id="score">SCORE: <span id="pts">0</span> / 5<div class="bar"><div id="fill"></div></div></div>
+
+<script>
+/* ===== TERMINAL TYPING INTRO ===== */
+const bootLines = [
+  {t:"[  OK  ] Initializing quantum-safe kernel...", c:"c-g"},
+  {t:"[  OK  ] Loading lattice cryptography module (ML-KEM)...", c:"c-g"},
+  {t:"[ WARN ] Classical RSA/ECC detected — deemed VULNERABLE to Shor's algorithm", c:"c-y"},
+  {t:"[  OK  ] Establishing hybrid key exchange...", c:"c-g"},
+  {t:"[  OK  ] QKD photon channel synchronized ▓▓▓▓▓▓▓▓▓▓ 100%", c:"c-c"},
+  {t:"[  OK  ] Post-quantum handshake complete. Cipher: ML-KEM-1024", c:"c-g"},
+  {t:"[  !!  ] ACCESS GRANTED: Welcome, operative. Complete quiz modules below.", c:"c-m"},
+];
+const log = document.getElementById('log');
+const boot = document.getElementById('boot');
+let li = 0, ci = 0, cur = null, finished = false;
+
+function typeLine(){
+  if (finished) return;
+  if (ci === 0){
+    cur = document.createElement('div');
+    cur.className = 'line ' + bootLines[li].c;
+    const txt = document.createTextNode('');
+    const c = document.createElement('span'); c.className='cursor';
+    cur.appendChild(txt); cur.appendChild(c);
+    log.appendChild(cur);
+  }
+  const line = bootLines[li].t;
+  if (ci < line.length){
+    cur.firstChild.textContent += line[ci++];
+    log.scrollTop = log.scrollHeight;
+    setTimeout(typeLine, 18 + Math.random()*30);
+  } else {
+    cur.querySelector('.cursor')?.remove();
+    li++; ci = 0;
+    if (li < bootLines.length) setTimeout(typeLine, 350);
+    else setTimeout(endBoot, 900);
+  }
+}
+function endBoot(){
+  if (finished) return; finished = true;
+  boot.classList.add('done');
+  setTimeout(()=>boot.remove(), 700);
+}
+document.getElementById('skip').addEventListener('click', endBoot);
+document.addEventListener('keydown', e=>{
+  if (!finished && (e.key==='Enter'||e.key===' ')) endBoot();
+});
+typeLine();
+
+/* ===== QUIZ LOGIC ===== */
+let pts = 0, answered = 0;
+document.querySelectorAll('.card').forEach(card=>{
+  const opts = card.querySelectorAll('.opt');
+  const explain = card.querySelector('.explain');
+  opts.forEach(btn=>btn.addEventListener('click',()=>{
+    if (card.dataset.locked) return;
+    card.dataset.locked = '1';
+    answered++;
+    if (btn.dataset.ok==='1'){
+      btn.classList.add('correct'); pts++;
+    } else {
+      btn.classList.add('wrong');
+      card.querySelector('[data-ok="1"]').classList.add('correct');
+    }
+    explain.style.display = 'block';
+    document.getElementById('pts').textContent = pts;
+    document.getElementById('fill').style.width = (answered/5*100)+'%';
+    if (answered===5){
+      const s = document.getElementById('score');
+      s.innerHTML += pts>=4 ? '<br>&gt;&gt; STATUS: QUANTUM-READY. VAULT SECURED.' :
+                              '<br>&gt;&gt; STATUS: VULNERABLE. REVIEW MODULES AND RETRY.';
+    }
+  }));
+});
+</script>
+</body>
+</html>

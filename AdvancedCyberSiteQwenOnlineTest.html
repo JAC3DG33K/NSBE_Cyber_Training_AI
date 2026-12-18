@@ -1,0 +1,1135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>GRID//RUNNER — Cyberpunk Cybersecurity Academy</title>
+<style>
+  /* ---------- Design tokens ---------- */
+  :root {
+    --bg-0: #05060a;
+    --bg-1: #0a0d16;
+    --bg-2: #11162a;
+    --neon-cyan: #00f0ff;
+    --neon-magenta: #ff2bd6;
+    --neon-yellow: #f7ff00;
+    --neon-green: #39ff88;
+    --neon-red: #ff3860;
+    --text: #d8e6ff;
+    --text-dim: #7a8aa8;
+    --mono: 'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
+    --display: 'Orbitron', 'Rajdhani', 'Arial Black', sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg-0); color: var(--text); font-family: var(--mono); }
+  body {
+    min-height: 100vh;
+    background:
+      radial-gradient(ellipse at 20% 10%, rgba(0,240,255,0.08), transparent 50%),
+      radial-gradient(ellipse at 80% 90%, rgba(255,43,214,0.08), transparent 50%),
+      linear-gradient(180deg, #05060a 0%, #0a0d16 100%);
+    overflow-x: hidden;
+  }
+
+  /* ---------- Animated grid backdrop ---------- */
+  .grid-bg {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background-image:
+      linear-gradient(rgba(0,240,255,0.08) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,240,255,0.08) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(ellipse at center, black 30%, transparent 80%);
+    animation: gridShift 30s linear infinite;
+  }
+  @keyframes gridShift {
+    from { background-position: 0 0, 0 0; }
+    to   { background-position: 480px 480px, 480px 480px; }
+  }
+
+  /* ---------- Scanlines ---------- */
+  .scanlines {
+    position: fixed; inset: 0; z-index: 1; pointer-events: none;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(255,255,255,0.02) 0px,
+      rgba(255,255,255,0.02) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    mix-blend-mode: overlay;
+  }
+
+  /* ---------- Layout ---------- */
+  .app { position: relative; z-index: 2; max-width: 1280px; margin: 0 auto; padding: 24px; }
+
+  header.topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 20px; margin-bottom: 24px;
+    border: 1px solid rgba(0,240,255,0.3);
+    background: linear-gradient(90deg, rgba(0,240,255,0.05), rgba(255,43,214,0.05));
+    backdrop-filter: blur(6px);
+    border-radius: 2px;
+    position: relative;
+  }
+  header.topbar::before, header.topbar::after {
+    content: ''; position: absolute; width: 12px; height: 12px;
+    border: 1px solid var(--neon-cyan);
+  }
+  header.topbar::before { top: -1px; left: -1px; border-right: none; border-bottom: none; }
+  header.topbar::after  { bottom: -1px; right: -1px; border-left: none; border-top: none; }
+
+  .logo {
+    font-family: var(--display); font-weight: 900; letter-spacing: 3px;
+    font-size: 22px; color: var(--neon-cyan);
+    text-shadow: 0 0 10px rgba(0,240,255,0.7), 0 0 24px rgba(0,240,255,0.3);
+  }
+  .logo span { color: var(--neon-magenta); text-shadow: 0 0 10px rgba(255,43,214,0.7); }
+
+  nav.topnav { display: flex; gap: 8px; align-items: center; }
+  .navbtn {
+    background: transparent; border: 1px solid rgba(0,240,255,0.3);
+    color: var(--text); font-family: var(--mono); font-size: 12px;
+    padding: 8px 14px; cursor: pointer; text-transform: uppercase; letter-spacing: 1.5px;
+    transition: all 0.2s;
+  }
+  .navbtn:hover { background: rgba(0,240,255,0.1); border-color: var(--neon-cyan); color: var(--neon-cyan); }
+  .navbtn.active { background: rgba(0,240,255,0.15); color: var(--neon-cyan); border-color: var(--neon-cyan); }
+
+  .toggles { display: flex; gap: 8px; }
+  .toggle {
+    background: transparent; border: 1px solid rgba(255,43,214,0.4);
+    color: var(--neon-magenta); font-family: var(--mono); font-size: 11px;
+    padding: 6px 10px; cursor: pointer; text-transform: uppercase;
+  }
+  .toggle.on { background: rgba(255,43,214,0.15); }
+
+  /* ---------- View containers ---------- */
+  .view { display: none; animation: fadeIn 0.4s ease; }
+  .view.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  h1.page-title {
+    font-family: var(--display); font-size: 32px; letter-spacing: 4px;
+    color: var(--neon-cyan); margin: 0 0 8px 0;
+    text-shadow: 0 0 12px rgba(0,240,255,0.6);
+  }
+  .subtitle { color: var(--text-dim); font-size: 13px; margin-bottom: 28px; letter-spacing: 1px; }
+  .subtitle .blink { animation: blink 1s steps(2) infinite; color: var(--neon-yellow); }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* ---------- District map ---------- */
+  .district-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 18px;
+  }
+  .district {
+    position: relative; padding: 22px;
+    background: linear-gradient(135deg, rgba(17,22,42,0.9), rgba(10,13,22,0.9));
+    border: 1px solid rgba(0,240,255,0.25);
+    cursor: pointer; transition: all 0.25s;
+    overflow: hidden;
+  }
+  .district::before {
+    content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--neon-cyan), transparent);
+    transform: translateX(-100%); transition: transform 0.6s;
+  }
+  .district:hover { border-color: var(--neon-cyan); transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,240,255,0.15); }
+  .district:hover::before { transform: translateX(100%); }
+  .district-num {
+    font-family: var(--display); font-size: 11px; color: var(--neon-magenta);
+    letter-spacing: 2px; margin-bottom: 8px;
+  }
+  .district-name {
+    font-family: var(--display); font-size: 18px; color: var(--neon-cyan);
+    letter-spacing: 1.5px; margin-bottom: 10px; line-height: 1.3;
+  }
+  .district-desc { font-size: 12px; color: var(--text-dim); line-height: 1.6; margin-bottom: 14px; }
+  .district-meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-dim); }
+  .district-meta .tag { color: var(--neon-yellow); }
+  .progress-bar { height: 4px; background: rgba(255,255,255,0.05); margin-top: 12px; position: relative; overflow: hidden; }
+  .progress-bar > span { display: block; height: 100%; background: linear-gradient(90deg, var(--neon-cyan), var(--neon-magenta)); box-shadow: 0 0 8px var(--neon-cyan); }
+
+  /* ---------- Panels ---------- */
+  .panel {
+    background: rgba(10,13,22,0.85);
+    border: 1px solid rgba(0,240,255,0.2);
+    padding: 24px; margin-bottom: 18px;
+    position: relative;
+  }
+  .panel h2 {
+    font-family: var(--display); color: var(--neon-cyan); font-size: 18px;
+    letter-spacing: 2px; margin: 0 0 16px 0;
+  }
+
+  /* ---------- Lesson list ---------- */
+  .lesson-list { display: flex; flex-direction: column; gap: 8px; }
+  .lesson-item {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 16px; background: rgba(17,22,42,0.5);
+    border-left: 2px solid var(--neon-cyan);
+    cursor: pointer; transition: all 0.2s;
+  }
+  .lesson-item:hover { background: rgba(0,240,255,0.08); }
+  .lesson-item.done { border-left-color: var(--neon-green); }
+  .lesson-num { font-family: var(--display); color: var(--neon-magenta); font-size: 13px; min-width: 32px; }
+  .lesson-title { flex: 1; font-size: 13px; }
+  .lesson-status { font-size: 11px; color: var(--text-dim); }
+  .lesson-item.done .lesson-status { color: var(--neon-green); }
+
+  .btn {
+    font-family: var(--mono); font-size: 12px; letter-spacing: 2px;
+    text-transform: uppercase; padding: 12px 22px; cursor: pointer;
+    background: transparent; color: var(--neon-cyan);
+    border: 1px solid var(--neon-cyan);
+    transition: all 0.2s;
+  }
+  .btn:hover { background: rgba(0,240,255,0.15); box-shadow: 0 0 16px rgba(0,240,255,0.4); }
+  .btn.primary { background: rgba(0,240,255,0.15); color: #fff; }
+  .btn.magenta { color: var(--neon-magenta); border-color: var(--neon-magenta); }
+  .btn.magenta:hover { background: rgba(255,43,214,0.15); box-shadow: 0 0 16px rgba(255,43,214,0.4); }
+  .btn.yellow { color: var(--neon-yellow); border-color: var(--neon-yellow); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* ---------- Lesson content ---------- */
+  .lesson-body { line-height: 1.8; font-size: 14px; }
+  .lesson-body h3 { color: var(--neon-magenta); font-family: var(--display); letter-spacing: 1px; margin: 20px 0 10px; }
+  .lesson-body code {
+    background: rgba(0,240,255,0.08); padding: 2px 6px; border-radius: 2px;
+    color: var(--neon-yellow); font-size: 13px;
+  }
+  .lesson-body ul { padding-left: 20px; }
+  .lesson-body li { margin-bottom: 6px; }
+  .lesson-body li::marker { color: var(--neon-cyan); }
+
+  /* ---------- Quiz ---------- */
+  .quiz-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 18px; background: rgba(17,22,42,0.6);
+    border: 1px solid rgba(255,43,214,0.3); margin-bottom: 20px;
+    font-size: 12px; letter-spacing: 1px;
+  }
+  .quiz-header .qnum { color: var(--neon-magenta); font-family: var(--display); }
+  .quiz-header .timer { color: var(--neon-yellow); }
+
+  .question-card { padding: 20px; background: rgba(10,13,22,0.6); border-left: 3px solid var(--neon-cyan); margin-bottom: 20px; }
+  .qtype { font-size: 10px; color: var(--neon-magenta); letter-spacing: 2px; margin-bottom: 8px; text-transform: uppercase; }
+  .qtext { font-size: 15px; line-height: 1.6; margin-bottom: 18px; color: #fff; }
+
+  .options { display: flex; flex-direction: column; gap: 8px; }
+  .option {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 16px; background: rgba(17,22,42,0.5);
+    border: 1px solid rgba(0,240,255,0.15); cursor: pointer;
+    transition: all 0.15s; font-size: 13px;
+  }
+  .option:hover { border-color: var(--neon-cyan); background: rgba(0,240,255,0.05); }
+  .option.selected { border-color: var(--neon-cyan); background: rgba(0,240,255,0.12); color: var(--neon-cyan); }
+  .option.correct { border-color: var(--neon-green); background: rgba(57,255,136,0.1); color: var(--neon-green); }
+  .option.wrong   { border-color: var(--neon-red); background: rgba(255,56,96,0.1); color: var(--neon-red); }
+  .option .marker { width: 18px; height: 18px; border: 1px solid var(--neon-cyan); display: flex; align-items: center; justify-content: center; font-size: 10px; }
+  .option.selected .marker { background: var(--neon-cyan); color: #000; }
+
+  /* Ordering */
+  .order-list { display: flex; flex-direction: column; gap: 6px; }
+  .order-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 14px; background: rgba(17,22,42,0.5);
+    border: 1px solid rgba(0,240,255,0.2); cursor: grab;
+    font-size: 13px; user-select: none;
+  }
+  .order-item.dragging { opacity: 0.5; }
+  .order-item .handle { color: var(--neon-magenta); }
+
+  /* Matching */
+  .match-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .match-col { display: flex; flex-direction: column; gap: 6px; }
+  .match-col h4 { font-size: 11px; color: var(--neon-magenta); letter-spacing: 2px; margin: 0 0 8px; }
+  .match-item {
+    padding: 10px 14px; background: rgba(17,22,42,0.5);
+    border: 1px solid rgba(0,240,255,0.2); cursor: pointer;
+    font-size: 13px; transition: all 0.15s;
+  }
+  .match-item.active { border-color: var(--neon-yellow); background: rgba(247,255,0,0.08); }
+  .match-item.paired { border-color: var(--neon-green); color: var(--neon-green); }
+
+  .feedback {
+    margin-top: 14px; padding: 12px 16px; font-size: 13px; line-height: 1.6;
+    border-left: 3px solid;
+  }
+  .feedback.correct { border-color: var(--neon-green); background: rgba(57,255,136,0.08); color: var(--neon-green); }
+  .feedback.wrong   { border-color: var(--neon-red); background: rgba(255,56,96,0.08); color: var(--neon-red); }
+
+  /* ---------- Results ---------- */
+  .results-card {
+    text-align: center; padding: 40px 20px;
+    background: radial-gradient(ellipse at center, rgba(0,240,255,0.08), transparent 70%);
+  }
+  .score-big {
+    font-family: var(--display); font-size: 72px; color: var(--neon-cyan);
+    text-shadow: 0 0 24px rgba(0,240,255,0.6); letter-spacing: 4px;
+  }
+  .score-label { color: var(--text-dim); font-size: 12px; letter-spacing: 3px; margin-top: 8px; }
+  .xp-award { color: var(--neon-yellow); margin-top: 20px; font-size: 14px; letter-spacing: 2px; }
+  .badge-award {
+    display: inline-block; margin-top: 16px; padding: 8px 16px;
+    border: 1px solid var(--neon-magenta); color: var(--neon-magenta);
+    font-family: var(--display); letter-spacing: 2px; font-size: 12px;
+  }
+
+  /* ---------- Dashboard ---------- */
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 20px; }
+  .stat {
+    padding: 18px; background: rgba(17,22,42,0.5);
+    border: 1px solid rgba(0,240,255,0.2);
+  }
+  .stat-label { font-size: 10px; color: var(--text-dim); letter-spacing: 2px; text-transform: uppercase; }
+  .stat-value { font-family: var(--display); font-size: 28px; color: var(--neon-cyan); margin-top: 6px; letter-spacing: 2px; }
+  .stat-value.magenta { color: var(--neon-magenta); }
+  .stat-value.yellow { color: var(--neon-yellow); }
+  .stat-value.green { color: var(--neon-green); }
+
+  .badges-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  .badge {
+    padding: 14px; text-align: center;
+    background: rgba(17,22,42,0.5); border: 1px solid rgba(255,43,214,0.2);
+  }
+  .badge.earned { border-color: var(--neon-magenta); box-shadow: 0 0 12px rgba(255,43,214,0.3); }
+  .badge.locked { opacity: 0.35; }
+  .badge-icon { font-size: 26px; margin-bottom: 6px; }
+  .badge-name { font-size: 11px; color: var(--neon-magenta); letter-spacing: 1px; }
+  .badge.earned .badge-name { color: #fff; }
+
+  /* ---------- Reduced effects ---------- */
+  body.reduced .grid-bg, body.reduced .scanlines { display: none; }
+  body.reduced * { animation: none !important; transition: none !important; }
+
+  /* ---------- Footer ---------- */
+  footer {
+    margin-top: 40px; padding: 16px; text-align: center;
+    font-size: 11px; color: var(--text-dim); letter-spacing: 2px;
+    border-top: 1px solid rgba(0,240,255,0.15);
+  }
+  footer .blink { animation: blink 1.2s steps(2) infinite; color: var(--neon-cyan); }
+
+  @media (max-width: 640px) {
+    .logo { font-size: 16px; }
+    .navbtn { padding: 6px 10px; font-size: 11px; }
+    h1.page-title { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+  <div class="grid-bg"></div>
+  <div class="scanlines"></div>
+
+  <div class="app">
+    <header class="topbar">
+      <div class="logo">GRID<span>//</span>RUNNER</div>
+      <nav class="topnav">
+        <button class="navbtn active" data-view="map">District Map</button>
+        <button class="navbtn" data-view="dashboard">Dashboard</button>
+      </nav>
+      <div class="toggles">
+        <button class="toggle" id="muteBtn" title="Mute ambient audio">🔊 AUDIO</button>
+        <button class="toggle" id="fxBtn" title="Reduced effects">⚡ FX</button>
+      </div>
+    </header>
+
+    <!-- ============ DISTRICT MAP ============ -->
+    <section class="view active" id="view-map">
+      <h1 class="page-title">// SELECT DISTRICT</h1>
+      <div class="subtitle">Six sectors. Six breach missions. <span class="blink">_</span> JACK IN.</div>
+      <div class="district-grid" id="districtGrid"></div>
+    </section>
+
+    <!-- ============ TRACK VIEW ============ -->
+    <section class="view" id="view-track">
+      <button class="btn" id="backToMap">← BACK TO MAP</button>
+      <h1 class="page-title" id="trackTitle" style="margin-top:18px;"></h1>
+      <div class="subtitle" id="trackSubtitle"></div>
+
+      <div class="panel">
+        <h2>// LESSON NODES</h2>
+        <div class="lesson-list" id="lessonList"></div>
+      </div>
+
+      <div class="panel">
+        <h2>// BREACH MISSION (FINAL QUIZ)</h2>
+        <p style="color:var(--text-dim); font-size:13px; margin:0 0 16px;">
+          10 randomized questions drawn from the sector's question bank. Passing threshold: 70%.
+        </p>
+        <button class="btn primary" id="startQuiz">▶ INITIATE BREACH</button>
+      </div>
+    </section>
+
+    <!-- ============ LESSON VIEW ============ -->
+    <section class="view" id="view-lesson">
+      <button class="btn" id="backToTrack">← BACK TO TRACK</button>
+      <h1 class="page-title" id="lessonTitle" style="margin-top:18px;"></h1>
+      <div class="subtitle" id="lessonSubtitle"></div>
+      <div class="panel">
+        <div class="lesson-body" id="lessonBody"></div>
+      </div>
+      <div style="display:flex; gap:10px;">
+        <button class="btn primary" id="completeLesson">✓ MARK COMPLETE & CONTINUE</button>
+      </div>
+    </section>
+
+    <!-- ============ QUIZ VIEW ============ -->
+    <section class="view" id="view-quiz">
+      <div class="quiz-header">
+        <div><span class="qnum" id="qNum">Q1</span> / <span id="qTotal">10</span></div>
+        <div id="qType" style="color:var(--neon-cyan);"></div>
+        <div class="timer" id="qTimer"></div>
+      </div>
+      <div class="panel">
+        <div class="question-card" id="questionCard"></div>
+        <div id="feedback"></div>
+        <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
+          <button class="btn" id="checkBtn">CHECK ANSWER</button>
+          <button class="btn magenta" id="nextBtn" disabled>NEXT →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ RESULTS VIEW ============ -->
+    <section class="view" id="view-results">
+      <div class="panel results-card">
+        <div class="score-label">// BREACH RESULT</div>
+        <div class="score-big" id="scoreBig">0%</div>
+        <div class="score-label" id="scoreDetail"></div>
+        <div class="xp-award" id="xpAward"></div>
+        <div id="badgeAward"></div>
+        <div style="margin-top:30px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+          <button class="btn" id="retryQuiz">↻ RETRY BREACH</button>
+          <button class="btn primary" id="toDashboard">VIEW DASHBOARD</button>
+          <button class="btn yellow" id="toMap">DISTRICT MAP</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ DASHBOARD ============ -->
+    <section class="view" id="view-dashboard">
+      <h1 class="page-title">// OPERATOR DOSSIER</h1>
+      <div class="subtitle">Your grid profile. <span class="blink">_</span></div>
+
+      <div class="stats-grid">
+        <div class="stat"><div class="stat-label">Rank Title</div><div class="stat-value magenta" id="statRank">SCRIPT KIDDIE</div></div>
+        <div class="stat"><div class="stat-label">Total XP</div><div class="stat-value yellow" id="statXP">0</div></div>
+        <div class="stat"><div class="stat-label">Tracks Cleared</div><div class="stat-value green" id="statTracks">0 / 6</div></div>
+        <div class="stat"><div class="stat-label">Best Streak</div><div class="stat-value" id="statStreak">0</div></div>
+      </div>
+
+      <div class="panel">
+        <h2>// SECTOR PROGRESS</h2>
+        <div id="dashProgress"></div>
+      </div>
+
+      <div class="panel">
+        <h2>// BADGES</h2>
+        <div class="badges-grid" id="dashBadges"></div>
+      </div>
+
+      <div class="panel">
+        <h2>// CERTIFICATE</h2>
+        <p style="color:var(--text-dim); font-size:13px;">Complete all six breach missions to unlock your verifiable PDF certificate.</p>
+        <button class="btn yellow" id="certBtn" disabled>📜 GENERATE CERTIFICATE</button>
+      </div>
+    </section>
+
+    <footer>
+      GRID//RUNNER v0.1 · <span class="blink">●</span> SYSTEM ONLINE · TLS 1.3 · PQC-READY
+    </footer>
+  </div>
+
+<script>
+/* =========================================================
+   DATA: Tracks, Lessons, Questions
+   ========================================================= */
+const TRACKS = [
+  {
+    id: 't1', num: '01', name: 'QUANTUM DATA FORTRESS',
+    tagline: 'Securing Quantum Computing Data — Practitioner Checklist',
+    desc: 'Audit, preprocess, encode, secure, mitigate, govern. Master the six-step checklist for hybrid quantum-classical pipelines.',
+    lessons: [
+      { id: 'l1', title: 'Audit: Inventory & Classify', body: `<h3>// OBJECTIVE</h3><p>Before any quantum ingestion, you must know <em>what</em> data you have and <em>how long</em> it must remain confidential.</p><h3>// STEPS</h3><ul><li>Build a data inventory across all systems feeding the quantum pipeline.</li><li>Classify each dataset by sensitivity: <code>public</code>, <code>internal</code>, <code>confidential</code>, <code>restricted</code>.</li><li>Assign a <strong>confidentiality lifespan</strong> — some data must outlive current cryptographic assumptions.</li></ul><h3>// OUTPUT</h3><p>A signed data register with classification + lifespan per asset.</p>` },
+      { id: 'l2', title: 'Preprocess: Dimensionality Reduction', body: `<h3>// OBJECTIVE</h3><p>Classical data must be compressed before quantum ingestion to fit qubit budgets.</p><h3>// TECHNIQUES</h3><ul><li>PCA, autoencoders, feature hashing</li><li>Remove redundant features that add noise to quantum states</li><li>Document the reduction pipeline for reproducibility</li></ul>` },
+      { id: 'l3', title: 'Encode: Hardware-Efficient Encodings', body: `<h3>// ENCODING SCHEMES</h3><ul><li><code>angle encoding</code> — map features to rotation angles</li><li><code>amplitude encoding</code> — map features to state amplitudes</li><li>Choose based on qubit count, circuit depth, and hardware topology</li></ul>` },
+      { id: 'l4', title: 'Secure: PQC & Crypto-Agility', body: `<h3>// OBJECTIVE</h3><p>Apply post-quantum cryptography to classical channels and design for algorithm swaps.</p><h3>// STANDARDS</h3><ul><li>NIST PQC finalists: <code>ML-KEM</code>, <code>ML-DSA</code>, <code>SLH-DSA</code></li><li>Hybrid key exchange (classical + PQC) during transition</li></ul>` },
+      { id: 'l5', title: 'Mitigate: Preserve Quantum States', body: `<h3>// ERROR MITIGATION</h3><ul><li>Zero-noise extrapolation</li><li>Probabilistic error cancellation</li><li>Readout error mitigation</li></ul><p>Preserve fragile quantum states against decoherence and gate noise.</p>` },
+      { id: 'l6', title: 'Govern: Document the Pipeline', body: `<h3>// OBJECTIVE</h3><p>Full documentation for compliance, audit, and reproducibility.</p><ul><li>Data lineage from classical source → quantum circuit → classical output</li><li>Version every model, encoding, and mitigation strategy</li><li>Retention and disposal policies aligned with classification</li></ul>` }
+    ],
+    questions: [
+      { type:'mc', text:'Which checklist step reduces classical data dimensionality before quantum ingestion?', options:['Audit','Preprocess','Encode','Govern'], answer:1, explain:'Preprocess applies dimensionality reduction (PCA, autoencoders) before encoding into quantum states.' },
+      { type:'mc', text:'Which NIST PQC algorithm is a key-encapsulation mechanism?', options:['ML-DSA','SLH-DSA','ML-KEM','SHA-3'], answer:2, explain:'ML-KEM (formerly Kyber) is the NIST-standardized KEM for PQC.' },
+      { type:'order', text:'Arrange the six practitioner steps in correct order.', items:['Audit','Preprocess','Encode','Secure','Mitigate','Govern'], explain:'The canonical sequence from the practitioner checklist.' },
+      { type:'tf', text:'Angle encoding maps features to rotation angles on qubits.', answer:true, explain:'Correct — angle encoding uses RX/RY/RZ rotations parameterized by feature values.' },
+      { type:'mc', text:'What must be assigned to each dataset during the Audit step?', options:['A qubit count','A confidentiality lifespan','A GPU allocation','A hash function'], answer:1, explain:'The confidentiality lifespan determines how long data must resist decryption, including by future quantum computers.' },
+      { type:'match', text:'Match each mitigation technique to its purpose.', left:['Zero-noise extrapolation','Readout error mitigation','Probabilistic error cancellation'], right:['Infer zero-noise result by scaling noise','Correct measurement errors','Rewrite noisy results as quasi-probabilities'], pairs:[[0,0],[1,1],[2,2]], explain:'Each technique addresses a different error class in the quantum pipeline.' },
+      { type:'mc', text:'Which encoding scheme uses state amplitudes to represent data?', options:['Angle encoding','Amplitude encoding','Basis encoding','One-hot encoding'], answer:1, explain:'Amplitude encoding maps n features into the 2^n amplitudes of n qubits.' },
+      { type:'tf', text:'Crypto-agility means your system can swap cryptographic algorithms without major redesign.', answer:true, explain:'Crypto-agility is essential during the PQC transition.' },
+      { type:'mc', text:'What is the primary goal of the Govern step?', options:['Reduce qubit count','Document the full hybrid pipeline','Train the quantum model','Encrypt classical channels'], answer:1, explain:'Govern produces the auditable documentation required for compliance and reproducibility.' },
+      { type:'scenario', text:'A legal team asks you to store a dataset whose sensitivity must survive 40 years. Current RSA-2048 will not. What is the correct action?', options:['Use RSA-4096','Use hybrid PQC + classical key exchange with documented lifespan','Delay the project','Store plaintext with access controls'], answer:1, explain:'Hybrid PQC provides quantum-resistant confidentiality aligned with the 40-year lifespan.' }
+    ]
+  },
+  {
+    id: 't2', num: '02', name: 'SYNTH//DATA DISTRICT',
+    tagline: 'Classifying AI-Generated Data',
+    desc: 'Risk-based taxonomy, provenance metadata, C2PA credentials, and alignment with NIST AI RMF, ISO 42001, and the EU AI Act.',
+    lessons: [
+      { id: 'l1', title: 'Risk-Based Taxonomy', body: `<h3>// FOUR TIERS</h3><ul><li><code>public</code> — approved for external release</li><li><code>internal</code> — employees only</li><li><code>confidential</code> — need-to-know</li><li><code>restricted</code> — regulated / high-harm</li></ul><p>Apply the <strong>highest-sensitivity rule</strong>: a mixed dataset inherits the highest tier of any component.</p>` },
+      { id: 'l2', title: 'Provenance & Watermarking', body: `<h3>// STANDARDS</h3><ul><li><code>C2PA Content Credentials</code> — cryptographic provenance</li><li><code>IPTC</code> metadata for media</li><li>Invisible digital watermarks for detection</li></ul>` },
+      { id: 'l3', title: 'Human-in-the-Loop & AI Literacy', body: `<p>High-stakes AI output requires mandatory human review. Train all operators on AI capabilities, failure modes, and escalation paths.</p>` },
+      { id: 'l4', title: 'Policy Automation & Monitoring', body: `<ul><li>DLP + CASB integration for automated enforcement</li><li>Continuous red-teaming and audit trails</li><li>Multi-modal detection: text, image, audio</li></ul>` }
+    ],
+    questions: [
+      { type:'mc', text:'A dataset mixes human-written (internal) and AI-generated (confidential) records. How is it classified?', options:['Internal','Confidential','Public','Unclassified'], answer:1, explain:'The highest-sensitivity rule applies: the dataset inherits the highest tier of any component.' },
+      { type:'mc', text:'Which standard provides cryptographic provenance for AI-generated media?', options:['ISO 27001','C2PA Content Credentials','PCI-DSS','HIPAA'], answer:1, explain:'C2PA Content Credentials embed signed provenance into media files.' },
+      { type:'tf', text:'The EU AI Act, NIST AI RMF, and ISO/IEC 42001 are all relevant frameworks for AI governance.', answer:true, explain:'All three are core AI governance frameworks referenced in the curriculum.' },
+      { type:'mc', text:'What control applies to high-stakes AI-generated content flagged as human-written?', options:['Auto-publish','Mandatory human review','Delete immediately','Downgrade classification'], answer:1, explain:'High-stakes content always requires human validation regardless of detector output.' },
+      { type:'match', text:'Match each tool to its role.', left:['DLP','CASB','Red-teaming'], right:['Prevents data exfiltration','Secures cloud app usage','Adversarial testing of AI systems'], pairs:[[0,0],[1,1],[2,2]], explain:'Each tool covers a different control surface for AI-generated data.' },
+      { type:'mc', text:'Classification should occur at what point?', options:['At the point of creation','At archival','At disposal','Never'], answer:0, explain:'Classification at the point of creation prevents mis-handling downstream.' },
+      { type:'order', text:'Order the AI data lifecycle controls correctly.', items:['Classify at creation','Apply provenance metadata','Enforce via DLP/CASB','Monitor & red-team','Audit'], explain:'Lifecycle flows from creation through ongoing governance.' },
+      { type:'tf', text:'Multi-modal detection covers only text outputs.', answer:false, explain:'Multi-modal detection covers text, image, and audio.' },
+      { type:'mc', text:'Which is NOT a tier in the risk-based taxonomy?', options:['Public','Internal','Restricted','Encrypted'], answer:3, explain:'The four tiers are public, internal, confidential, restricted. "Encrypted" is a control, not a tier.' },
+      { type:'scenario', text:'A marketing team wants to publish AI-generated customer testimonials. What is required first?', options:['Publish immediately','Classify, add C2PA credentials, obtain human sign-off','Only add a watermark','Ask legal next quarter'], answer:1, explain:'Classification + provenance + human sign-off is the required control chain before publication.' }
+    ]
+  },
+  {
+    id: 't3', num: '03', name: 'CONDUIT//SECTOR',
+    tagline: 'Controls for Handling, Transferring & Encrypting Quantum Data',
+    desc: 'Hybrid pipeline handling, PQC transfer channels, encryption at rest/in transit, key management, and quantum cloud access controls.',
+    lessons: [
+      { id: 'l1', title: 'Hybrid Pipeline Handling', body: `<p>Define data handling controls across every handoff between classical and quantum systems. Document custodians, transformations, and storage locations.</p>` },
+      { id: 'l2', title: 'Secure Transfer with PQC', body: `<ul><li>Hybrid TLS (classical + ML-KEM) for all channels</li><li>Crypto-agile key exchange — swap algorithms without downtime</li><li>Replay protection and mutual authentication</li></ul>` },
+      { id: 'l3', title: 'Encryption at Rest & In Transit', body: `<p>Apply AES-256-GCM for data at rest. Use PQC-wrapped keys for long-term confidentiality. Enforce TLS 1.3 for all transit.</p>` },
+      { id: 'l4', title: 'Key Management & Lifespan', body: `<p>Plan key rotation against confidentiality lifespans. Store keys in HSMs with FIPS 140-3 validation. Document crypto-agility roadmaps.</p>` },
+      { id: 'l5', title: 'Access Control & Logging', body: `<p>RBAC + MFA for quantum cloud services. Immutable audit logs. Anomaly detection on access patterns.</p>` }
+    ],
+    questions: [
+      { type:'mc', text:'Which algorithm is recommended for data at rest in the current transition period?', options:['AES-128','AES-256-GCM','DES','RC4'], answer:1, explain:'AES-256-GCM provides strong symmetric confidentiality; combined with PQC-wrapped keys for long-term safety.' },
+      { type:'tf', text:'TLS 1.3 should be enforced for all data transit.', answer:true, explain:'TLS 1.3 is the baseline for secure transit in the platform.' },
+      { type:'mc', text:'What protects long-term confidentiality of symmetric keys?', options:['Shorter key lengths','PQC-wrapped key storage','Plaintext backups','Faster rotation'], answer:1, explain:'PQC wrapping ensures keys remain safe against future quantum attacks.' },
+      { type:'match', text:'Match each control to its purpose.', left:['HSM','RBAC','Audit log'], right:['Hardware key storage','Least-privilege access','Immutable action record'], pairs:[[0,0],[1,1],[2,2]], explain:'Each control addresses a different layer of quantum data security.' },
+      { type:'mc', text:'What does crypto-agility enable?', options:['Faster encryption','Algorithm swaps without redesign','Smaller keys','Weaker security'], answer:1, explain:'Crypto-agility lets you migrate to new algorithms as standards evolve.' },
+      { type:'order', text:'Order the secure transfer setup steps.', items:['Hybrid TLS handshake','Mutual authentication','PQC key wrap','Data transmission','Replay check'], explain:'Handshake → auth → key wrap → transmit → verify.' },
+      { type:'tf', text:'Audit logs for quantum cloud services should be mutable for correction.', answer:false, explain:'Audit logs must be immutable to ensure integrity and non-repudiation.' },
+      { type:'mc', text:'Which standard validates hardware security modules?', options:['ISO 9001','FIPS 140-3','PCI-DSS','GDPR'], answer:1, explain:'FIPS 140-3 is the current standard for cryptographic module validation.' },
+      { type:'scenario', text:'Your organization must protect data for 30 years. Current AES-256 is in use. What additional control is required?', options:['Nothing — AES-256 is sufficient','PQC-wrapped key storage + crypto-agile roadmap','Reduce key length','Switch to plaintext'], answer:1, explain:'Long lifespans require PQC wrapping and a documented migration roadmap.' },
+      { type:'mc', text:'Which access model is required for quantum cloud services?', options:['Open access','RBAC + MFA','Password only','IP whitelist only'], answer:1, explain:'RBAC + MFA enforces least-privilege with strong authentication.' }
+    ]
+  },
+  {
+    id: 't4', num: '04', name: 'GEN//VAULT',
+    tagline: 'Controls for Generative AI Data',
+    desc: 'Handling, transfer, encryption, verification, validation, lineage, versioning, retention, and disposal of AI-generated data.',
+    lessons: [
+      { id: 'l1', title: 'Handling, Transfer & Encryption', body: `<p>Apply the same tiered classification and PQC-wrapped transfer controls from Track 3 to all generative AI outputs.</p>` },
+      { id: 'l2', title: 'Verification & Validation', body: `<ul><li>Accuracy checks against ground truth</li><li>Bias testing across demographic slices</li><li>Schema validation for structured outputs</li><li>Statistical sampling reviews</li><li>Human sign-off for high-stakes outputs</li></ul>` },
+      { id: 'l3', title: 'Lineage & Versioning', body: `<p>Track every output back to its model version, prompt, input data, and configuration. Version outputs alongside model versions.</p>` },
+      { id: 'l4', title: 'Retention & Disposal', body: `<p>Apply classification-driven retention schedules. Cryptographically erase data at end-of-life. Document disposal for audit.</p>` }
+    ],
+    questions: [
+      { type:'mc', text:'Which validation step checks outputs across demographic groups?', options:['Schema validation','Bias testing','Sampling review','Human sign-off'], answer:1, explain:'Bias testing evaluates model behavior across demographic slices.' },
+      { type:'tf', text:'Lineage tracking requires recording the model version used for each output.', answer:true, explain:'Lineage must include model version, prompt, input, and configuration.' },
+      { type:'mc', text:'What is required before publishing high-stakes generative AI output?', options:['Automated approval','Human sign-off','No review needed','Manager email'], answer:1, explain:'High-stakes outputs require mandatory human sign-off.' },
+      { type:'match', text:'Match each validation technique to its focus.', left:['Accuracy check','Schema validation','Sampling review'], right:['Ground truth comparison','Structural correctness','Statistical spot-check'], pairs:[[0,0],[1,1],[2,2]], explain:'Each technique targets a different quality dimension.' },
+      { type:'mc', text:'How should generative AI data be disposed of at end-of-life?', options:['Delete pointer only','Cryptographic erasure','Archive forever','Rename file'], answer:1, explain:'Cryptographic erasure destroys the key, rendering data unrecoverable.' },
+      { type:'order', text:'Order the generative AI data lifecycle.', items:['Classify output','Validate & verify','Apply lineage metadata','Enforce retention','Cryptographically erase'], explain:'Lifecycle flows from creation through verified disposal.' },
+      { type:'tf', text:'Outputs from the same model version can share a single lineage record regardless of prompt.', answer:false, explain:'Each output must have lineage tied to its specific prompt and input.' },
+      { type:'mc', text:'Which is NOT a validation technique listed in the curriculum?', options:['Bias testing','Schema validation','Prompt injection','Sampling review'], answer:2, explain:'Prompt injection is an attack, not a validation technique.' },
+      { type:'scenario', text:'A model produces structured JSON for a regulated report. What validations apply?', options:['Schema validation + accuracy check + human sign-off','Only schema validation','No validation needed','Only bias testing'], answer:0, explain:'Regulated outputs require the full validation chain.' },
+      { type:'mc', text:'What must be versioned alongside generative AI outputs?', options:['Only the output file','Model version, prompt, input, configuration','Only the model','Only the prompt'], answer:1, explain:'Full reproducibility requires versioning all four elements.' }
+    ]
+  },
+  {
+    id: 't5', num: '05', name: 'DEVSEC//LLM',
+    tagline: 'DevSecOps for Large Language Models',
+    desc: 'Secure SDLC, prompt injection defenses, secrets management, supply chain security, CI/CD gates, and LLM incident response.',
+    lessons: [
+      { id: 'l1', title: 'Secure SDLC for LLM Apps', body: `<p>Threat model every LLM integration. Apply STRIDE to prompt flows. Gate every commit with security checks.</p>` },
+      { id: 'l2', title: 'Prompt Injection & Leakage Defenses', body: `<ul><li>Input sanitization and delimiter-based isolation</li><li>Output filtering for PII and secrets</li><li>Least-privilege tool access for agents</li><li>Rate limiting and abuse detection</li></ul>` },
+      { id: 'l3', title: 'Secrets & Supply Chain', body: `<p>Never embed API keys in prompts. Use a secrets vault. Sign and verify every model artifact. Scan dependencies and model weights for malware.</p>` },
+      { id: 'l4', title: 'CI/CD Security Gates', body: `<ul><li>SAST/DAST on application code</li><li>Red-team eval pipelines on model updates</li><li>Drift detection in production</li><li>Automated rollback on anomaly</li></ul>` },
+      { id: 'l5', title: 'Incident Response', body: `<p>Define LLM-specific playbooks: data leakage, prompt injection success, model poisoning, agent runaway. Practice with tabletop exercises.</p>` }
+    ],
+    questions: [
+      { type:'mc', text:'Which defense isolates user input from system instructions?', options:['Rate limiting','Delimiter-based input isolation','Output filtering','Logging'], answer:1, explain:'Delimiter isolation prevents user input from being interpreted as system instructions.' },
+      { type:'tf', text:'API keys should be embedded in system prompts for convenience.', answer:false, explain:'API keys must never be in prompts — use a secrets vault.' },
+      { type:'mc', text:'What framework is recommended for LLM threat modeling?', options:['COBIT','STRIDE','ITIL','TOGAF'], answer:1, explain:'STRIDE is applied to prompt flows and tool integrations.' },
+      { type:'match', text:'Match each attack to its defense.', left:['Prompt injection','Data leakage','Model poisoning'], right:['Input sanitization','Output filtering','Training data verification'], pairs:[[0,0],[1,1],[2,2]], explain:'Each attack class has a specific primary defense.' },
+      { type:'mc', text:'What should gate every model update in CI/CD?', options:['Only unit tests','Red-team eval pipeline','Manager approval','Marketing review'], answer:1, explain:'Red-team eval pipelines catch safety regressions before deployment.' },
+      { type:'order', text:'Order the LLM incident response steps.', items:['Detect anomaly','Contain access','Investigate prompt/tool chain','Eradicate root cause','Recover & monitor'], explain:'Standard incident response flow adapted for LLM systems.' },
+      { type:'tf', text:'Model weights should be scanned for malware before deployment.', answer:true, explain:'Model supply chain security includes scanning weights for embedded malicious code.' },
+      { type:'mc', text:'Which tool pattern enforces least-privilege for LLM agents?', options:['Unrestricted tool access','Sandboxed tools with scoped permissions','Admin-only access','No tools'], answer:1, explain:'Sandboxed tools with scoped permissions enforce least-privilege.' },
+      { type:'scenario', text:'An LLM agent begins exfiltrating conversation logs to an external endpoint. First action?', options:['Wait for review','Contain: revoke tool access and network egress','Delete the model','Ignore if within rate limit'], answer:1, explain:'Immediate containment stops the active exfiltration.' },
+      { type:'mc', text:'What detects model behavior drift in production?', options:['Unit tests','Continuous monitoring + eval pipelines','Code review','User feedback only'], answer:1, explain:'Continuous monitoring with eval pipelines catches drift early.' }
+    ]
+  },
+  {
+    id: 't6', num: '06', name: 'AGENT//QUANTUM',
+    tagline: 'Quantum Agentic Coding',
+    desc: 'Agentic coding with quantum SDKs, agent permissions, sandboxing, code review, audit logging, and hybrid human-agent governance.',
+    lessons: [
+      { id: 'l1', title: 'Quantum SDK Fundamentals', body: `<p>Agents use SDKs like Qiskit, Cirq, and PennyLane to compose quantum circuits. Understand qubit models, gate sets, and backend constraints.</p>` },
+      { id: 'l2', title: 'Permissions & Sandboxing', body: `<ul><li>Least-privilege agent identities</li><li>Sandboxed execution environments</li><li>Scoped access to quantum hardware quotas</li></ul>` },
+      { id: 'l3', title: 'Code Review & Validation', body: `<p>Every agent-generated circuit must pass: syntax check, simulator validation, resource estimation, and human review for production.</p>` },
+      { id: 'l4', title: 'Audit Logging', body: `<p>Log every agent action: prompt, generated code, execution result, hardware job ID. Immutable logs for compliance.</p>` },
+      { id: 'l5', title: 'Hybrid Governance', body: `<p>Define which decisions require human approval. Document escalation paths. Review agent performance quarterly.</p>` }
+    ],
+    questions: [
+      { type:'mc', text:'Which principle governs agent permissions?', options:['Open access','Least privilege','Admin by default','No permissions'], answer:1, explain:'Least privilege limits agent capabilities to what is strictly necessary.' },
+      { type:'tf', text:'Agent-generated quantum code should be reviewed by humans before production deployment.', answer:true, explain:'Human review is mandatory for production quantum code.' },
+      { type:'mc', text:'What must every agent action be logged with?', options:['Only the output','Prompt, code, result, and job ID','Only the job ID','Nothing'], answer:1, explain:'Full audit trails require all four elements.' },
+      { type:'match', text:'Match each control to its purpose.', left:['Sandboxing','Quota scoping','Audit log'], right:['Isolated execution','Hardware access limits','Immutable action record'], pairs:[[0,0],[1,1],[2,2]], explain:'Each control addresses a different agent risk.' },
+      { type:'mc', text:'Which is NOT a required validation for agent-generated circuits?', options:['Syntax check','Simulator validation','Marketing approval','Resource estimation'], answer:2, explain:'Marketing approval is not a technical validation step.' },
+      { type:'order', text:'Order the agent code validation pipeline.', items:['Syntax check','Simulator validation','Resource estimation','Human review','Production deploy'], explain:'Progressive validation from fast/cheap to expensive/human.' },
+      { type:'tf', text:'Agents should have unrestricted access to all quantum hardware backends.', answer:false, explain:'Quota scoping limits hardware access per agent.' },
+      { type:'mc', text:'Which SDK is NOT a quantum SDK?', options:['Qiskit','Cirq','PennyLane','TensorFlow'], answer:3, explain:'TensorFlow is a classical ML framework, not a quantum SDK.' },
+      { type:'scenario', text:'An agent generates a circuit that exceeds the backend qubit count. What catches this?', options:['Human review only','Resource estimation in validation pipeline','Simulator validation','Audit log'], answer:1, explain:'Resource estimation checks hardware constraints before execution.' },
+      { type:'mc', text:'How often should agent performance be reviewed?', options:['Never','Quarterly','Only after incidents','Daily'], answer:1, explain:'Quarterly reviews balance oversight with operational efficiency.' }
+    ]
+  }
+];
+
+const BADGES = [
+  { id:'first_blood', icon:'🔓', name:'FIRST BLOOD', desc:'Complete your first lesson', check: s => s.lessonsCompleted >= 1 },
+  { id:'sector_1', icon:'⚡', name:'SECTOR 1 CLEAR', desc:'Complete Track 1', check: s => s.tracksCleared >= 1 },
+  { id:'halfway', icon:'🌀', name:'HALFWAY HERO', desc:'Clear 3 tracks', check: s => s.tracksCleared >= 3 },
+  { id:'grid_arch', icon:'👑', name:'GRID ARCHITECT', desc:'Clear all 6 tracks', check: s => s.tracksCleared >= 6 },
+  { id:'perfect', icon:'💎', name:'PERFECT BREACH', desc:'Score 100% on any quiz', check: s => s.perfectScores >= 1 },
+  { id:'streak_3', icon:'🔥', name:'STREAK x3', desc:'3 correct answers in a row', check: s => s.bestStreak >= 3 },
+  { id:'xp_500', icon:'⭐', name:'XP HUNTER', desc:'Earn 500 XP', check: s => s.xp >= 500 },
+  { id:'quantum_ready', icon:'🔮', name:'QUANTUM READY', desc:'Complete Tracks 1, 3, 6', check: s => ['t1','t3','t6'].every(t => s.clearedTracks.includes(t)) }
+];
+
+/* =========================================================
+   STATE (persisted to localStorage)
+   ========================================================= */
+const DEFAULT_STATE = {
+  xp: 0,
+  bestStreak: 0,
+  lessonsCompleted: 0,
+  perfectScores: 0,
+  completedLessons: {},   // trackId.lessonId -> true
+  clearedTracks: [],      // trackIds
+  earnedBadges: [],
+  quizHistory: {}         // trackId -> { best, attempts, lastScore }
+};
+let state = loadState();
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem('gridrunner_state');
+    if (raw) return { ...DEFAULT_STATE, ...JSON.parse(raw) };
+  } catch(e){}
+  return JSON.parse(JSON.stringify(DEFAULT_STATE));
+}
+function saveState() {
+  localStorage.setItem('gridrunner_state', JSON.stringify(state));
+}
+
+/* =========================================================
+   VIEW ROUTING
+   ========================================================= */
+function showView(id) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + id).classList.add('active');
+  document.querySelectorAll('.navbtn').forEach(b => b.classList.toggle('active', b.dataset.view === id));
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+document.querySelectorAll('.navbtn').forEach(btn => {
+  btn.addEventListener('click', () => showView(btn.dataset.view));
+});
+
+/* =========================================================
+   DISTRICT MAP RENDER
+   ========================================================= */
+function renderMap() {
+  const grid = document.getElementById('districtGrid');
+  grid.innerHTML = '';
+  TRACKS.forEach(t => {
+    const totalLessons = t.lessons.length;
+    const doneLessons = t.lessons.filter(l => state.completedLessons[t.id+'.'+l.id]).length;
+    const pct = Math.round((doneLessons/totalLessons)*100);
+    const cleared = state.clearedTracks.includes(t.id);
+    const card = document.createElement('div');
+    card.className = 'district';
+    card.innerHTML = `
+      <div class="district-num">SECTOR ${t.num}</div>
+      <div class="district-name">${t.name}</div>
+      <div class="district-desc">${t.desc}</div>
+      <div class="district-meta">
+        <span>${totalLessons} NODES · ${t.questions.length} Qs</span>
+        <span class="tag">${cleared ? '✓ CLEARED' : pct + '% SYNCED'}</span>
+      </div>
+      <div class="progress-bar"><span style="width:${pct}%"></span></div>
+    `;
+    card.addEventListener('click', () => openTrack(t.id));
+    grid.appendChild(card);
+  });
+}
+
+/* =========================================================
+   TRACK VIEW
+   ========================================================= */
+let currentTrack = null;
+function openTrack(trackId) {
+  currentTrack = TRACKS.find(t => t.id === trackId);
+  document.getElementById('trackTitle').textContent = `// ${currentTrack.name}`;
+  document.getElementById('trackSubtitle').textContent = currentTrack.tagline;
+
+  const list = document.getElementById('lessonList');
+  list.innerHTML = '';
+  currentTrack.lessons.forEach((l, i) => {
+    const done = state.completedLessons[currentTrack.id+'.'+l.id];
+    const item = document.createElement('div');
+    item.className = 'lesson-item' + (done ? ' done' : '');
+    item.innerHTML = `
+      <div class="lesson-num">${String(i+1).padStart(2,'0')}</div>
+      <div class="lesson-title">${l.title}</div>
+      <div class="lesson-status">${done ? '✓ SYNCED' : '○ PENDING'}</div>
+    `;
+    item.addEventListener('click', () => openLesson(currentTrack.id, l.id));
+    list.appendChild(item);
+  });
+  showView('track');
+}
+
+document.getElementById('backToMap').addEventListener('click', () => { renderMap(); showView('map'); });
+
+/* =========================================================
+   LESSON VIEW
+   ========================================================= */
+let currentLesson = null;
+function openLesson(trackId, lessonId) {
+  const track = TRACKS.find(t => t.id === trackId);
+  const lesson = track.lessons.find(l => l.id === lessonId);
+  currentLesson = { track, lesson };
+  document.getElementById('lessonTitle').textContent = `// ${lesson.title}`;
+  document.getElementById('lessonSubtitle').textContent = `${track.name} · NODE`;
+  document.getElementById('lessonBody').innerHTML = lesson.body;
+  showView('lesson');
+}
+document.getElementById('backToTrack').addEventListener('click', () => openTrack(currentTrack.id));
+document.getElementById('completeLesson').addEventListener('click', () => {
+  const key = currentLesson.track.id + '.' + currentLesson.lesson.id;
+  if (!state.completedLessons[key]) {
+    state.completedLessons[key] = true;
+    state.lessonsCompleted++;
+    state.xp += 25;
+    checkBadges();
+    saveState();
+  }
+  // Find next lesson
+  const idx = currentLesson.track.lessons.findIndex(l => l.id === currentLesson.lesson.id);
+  if (idx < currentLesson.track.lessons.length - 1) {
+    openLesson(currentLesson.track.id, currentLesson.track.lessons[idx+1].id);
+  } else {
+    openTrack(currentLesson.track.id);
+  }
+});
+
+/* =========================================================
+   QUIZ ENGINE
+   ========================================================= */
+let quiz = null;
+
+function startQuiz(trackId) {
+  const track = TRACKS.find(t => t.id === trackId);
+  const pool = [...track.questions];
+  // Shuffle and take 10
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i+1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  quiz = {
+    track,
+    questions: pool.slice(0, 10),
+    current: 0,
+    answers: [],
+    streak: 0,
+    maxStreak: 0,
+    startTime: Date.now()
+  };
+  showView('quiz');
+  renderQuestion();
+}
+document.getElementById('startQuiz').addEventListener('click', () => startQuiz(currentTrack.id));
+
+function renderQuestion() {
+  const q = quiz.questions[quiz.current];
+  document.getElementById('qNum').textContent = 'Q' + (quiz.current+1);
+  document.getElementById('qTotal').textContent = quiz.questions.length;
+  document.getElementById('qType').textContent = typeLabel(q.type);
+  document.getElementById('feedback').innerHTML = '';
+  document.getElementById('checkBtn').disabled = false;
+  document.getElementById('nextBtn').disabled = true;
+
+  const card = document.getElementById('questionCard');
+  card.innerHTML = `<div class="qtext">${q.text}</div>`;
+
+  if (q.type === 'mc') renderMC(card, q);
+  else if (q.type === 'tf') renderTF(card, q);
+  else if (q.type === 'order') renderOrder(card, q);
+  else if (q.type === 'match') renderMatch(card, q);
+  else if (q.type === 'scenario') renderMC(card, q); // same UI as MC
+}
+
+function typeLabel(t) {
+  return ({mc:'MULTIPLE CHOICE', tf:'TRUE / FALSE', order:'ORDERING', match:'MATCHING', scenario:'SCENARIO'})[t] || t.toUpperCase();
+}
+
+/* --- Multiple choice / scenario --- */
+function renderMC(card, q) {
+  const wrap = document.createElement('div');
+  wrap.className = 'options';
+  q.options.forEach((opt, i) => {
+    const el = document.createElement('div');
+    el.className = 'option';
+    el.innerHTML = `<div class="marker">${String.fromCharCode(65+i)}</div><div>${opt}</div>`;
+    el.addEventListener('click', () => {
+      wrap.querySelectorAll('.option').forEach(o => o.classList.remove('selected'));
+      el.classList.add('selected');
+      quiz.currentAnswer = i;
+    });
+    wrap.appendChild(el);
+  });
+  card.appendChild(wrap);
+}
+
+/* --- True/False --- */
+function renderTF(card, q) {
+  const wrap = document.createElement('div');
+  wrap.className = 'options';
+  ['TRUE','FALSE'].forEach((opt, i) => {
+    const el = document.createElement('div');
+    el.className = 'option';
+    el.innerHTML = `<div class="marker">${i===0?'T':'F'}</div><div>${opt}</div>`;
+    el.addEventListener('click', () => {
+      wrap.querySelectorAll('.option').forEach(o => o.classList.remove('selected'));
+      el.classList.add('selected');
+      quiz.currentAnswer = (i === 0);
+    });
+    wrap.appendChild(el);
+  });
+  card.appendChild(wrap);
+}
+
+/* --- Ordering (drag & drop) --- */
+function renderOrder(card, q) {
+  const shuffled = [...q.items];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i+1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  quiz.currentAnswer = shuffled;
+  const wrap = document.createElement('div');
+  wrap.className = 'order-list';
+  shuffled.forEach((item, i) => {
+    const el = document.createElement('div');
+    el.className = 'order-item';
+    el.draggable = true;
+    el.innerHTML = `<span class="handle">⋮⋮</span><span>${i+1}.</span><span>${item}</span>`;
+    el.addEventListener('dragstart', e => {
+      el.classList.add('dragging');
+      e.dataTransfer.setData('text/plain', i);
+    });
+    el.addEventListener('dragend', () => el.classList.remove('dragging'));
+    el.addEventListener('dragover', e => e.preventDefault());
+    el.addEventListener('drop', e => {
+      e.preventDefault();
+      const from = parseInt(e.dataTransfer.getData('text/plain'));
+      const to = quiz.currentAnswer.indexOf(item);
+      const arr = quiz.currentAnswer;
+      const [moved] = arr.splice(from, 1);
+      arr.splice(to, 0, moved);
+      refreshOrderList(wrap, q);
+    });
+    wrap.appendChild(el);
+  });
+  card.appendChild(wrap);
+}
+function refreshOrderList(wrap, q) {
+  wrap.innerHTML = '';
+  quiz.currentAnswer.forEach((item, i) => {
+    const el = document.createElement('div');
+    el.className = 'order-item';
+    el.draggable = true;
+    el.innerHTML = `<span class="handle">⋮⋮</span><span>${i+1}.</span><span>${item}</span>`;
+    el.addEventListener('dragstart', e => {
+      el.classList.add('dragging');
+      e.dataTransfer.setData('text/plain', quiz.currentAnswer.indexOf(item));
+    });
+    el.addEventListener('dragend', () => el.classList.remove('dragging'));
+    el.addEventListener('dragover', e => e.preventDefault());
+    el.addEventListener('drop', e => {
+      e.preventDefault();
+      const from = parseInt(e.dataTransfer.getData('text/plain'));
+      const to = quiz.currentAnswer.indexOf(item);
+      const arr = quiz.currentAnswer;
+      const [moved] = arr.splice(from, 1);
+      arr.splice(to, 0, moved);
+      refreshOrderList(wrap, q);
+    });
+    wrap.appendChild(el);
+  });
+}
+
+/* --- Matching --- */
+function renderMatch(card, q) {
+  quiz.matchState = { selectedLeft: null, pairs: {} };
+  const grid = document.createElement('div');
+  grid.className = 'match-grid';
+
+  const leftCol = document.createElement('div');
+  leftCol.className = 'match-col';
+  leftCol.innerHTML = '<h4>// CONTROLS</h4>';
+  const rightCol = document.createElement('div');
+  rightCol.className = 'match-col';
+  rightCol.innerHTML = '<h4>// PURPOSES</h4>';
+
+  // Shuffle right side
+  const rightShuffled = q.right.map((r, i) => ({ text: r, origIdx: i }));
+  for (let i = rightShuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i+1));
+    [rightShuffled[i], rightShuffled[j]] = [rightShuffled[j], rightShuffled[i]];
+  }
+
+  q.left.forEach((l, i) => {
+    const el = document.createElement('div');
+    el.className = 'match-item';
+    el.textContent = l;
+    el.dataset.idx = i;
+    el.addEventListener('click', () => {
+      leftCol.querySelectorAll('.match-item').forEach(x => x.classList.remove('active'));
+      el.classList.add('active');
+      quiz.matchState.selectedLeft = i;
+    });
+    leftCol.appendChild(el);
+  });
+
+  rightShuffled.forEach(r => {
+    const el = document.createElement('div');
+    el.className = 'match-item';
+    el.textContent = r.text;
+    el.dataset.orig = r.origIdx;
+    el.addEventListener('click', () => {
+      const L = quiz.matchState.selectedLeft;
+      if (L === null || L === undefined) return;
+      // If this right item is already paired, clear old pair
+      for (const k in quiz.matchState.pairs) {
+        if (quiz.matchState.pairs[k] === r.origIdx) delete quiz.matchState.pairs[k];
+      }
+      quiz.matchState.pairs[L] = r.origIdx;
+      quiz.matchState.selectedLeft = null;
+      refreshMatchVisuals(leftCol, rightCol, q);
+    });
+    rightCol.appendChild(el);
+  });
+
+  grid.appendChild(leftCol);
+  grid.appendChild(rightCol);
+  card.appendChild(grid);
+}
+function refreshMatchVisuals(leftCol, rightCol, q) {
+  leftCol.querySelectorAll('.match-item').forEach(el => {
+    const i = parseInt(el.dataset.idx);
+    el.classList.remove('paired','active');
+    if (quiz.matchState.pairs[i] !== undefined) el.classList.add('paired');
+  });
+  rightCol.querySelectorAll('.match-item').forEach(el => {
+    const o = parseInt(el.dataset.orig);
+    el.classList.remove('paired');
+    if (Object.values(quiz.matchState.pairs).includes(o)) el.classList.add('paired');
+  });
+}
+
+/* --- Check answer --- */
+document.getElementById('checkBtn').addEventListener('click', () => {
+  const q = quiz.questions[quiz.current];
+  let correct = false;
+  let userAnswer = quiz.currentAnswer;
+
+  if (q.type === 'mc' || q.type === 'scenario') {
+    if (userAnswer === undefined) return;
+    correct = (userAnswer === q.answer);
+    highlightMCOptions(q, userAnswer, correct);
+  } else if (q.type === 'tf') {
+    if (userAnswer === undefined) return;
+    correct = (userAnswer === q.answer);
+  } else if (q.type === 'order') {
+    correct = JSON.stringify(userAnswer) === JSON.stringify(q.items);
+  } else if (q.type === 'match') {
+    const pairs = quiz.matchState.pairs;
+    if (Object.keys(pairs).length !== q.pairs.length) {
+      showFeedback(false, 'Pair all items before checking.');
+      return;
+    }
+    correct = q.pairs.every(([l,r]) => pairs[l] === r);
+  }
+
+  quiz.answers.push({ q, correct });
+  if (correct) {
+    quiz.streak++;
+    quiz.maxStreak = Math.max(quiz.maxStreak, quiz.streak);
+  } else {
+    quiz.streak = 0;
+  }
+  showFeedback(correct, q.explain);
+  document.getElementById('checkBtn').disabled = true;
+  document.getElementById('nextBtn').disabled = false;
+});
+
+function highlightMCOptions(q, userAnswer, correct) {
+  const opts = document.querySelectorAll('#questionCard .option');
+  opts.forEach((o, i) => {
+    if (i === q.answer) o.classList.add('correct');
+    else if (i === userAnswer && !correct) o.classList.add('wrong');
+  });
+}
+
+function showFeedback(correct, explain) {
+  const fb = document.getElementById('feedback');
+  fb.innerHTML = `<div class="feedback ${correct?'correct':'wrong'}">
+    <strong>${correct ? '✓ CORRECT' : '✗ INCORRECT'}</strong><br>${explain || ''}
+  </div>`;
+}
+
+/* --- Next / Finish --- */
+document.getElementById('nextBtn').addEventListener('click', () => {
+  quiz.current++;
+  if (quiz.current >= quiz.questions.length) finishQuiz();
+  else renderQuestion();
+});
+
+function finishQuiz() {
+  const correct = quiz.answers.filter(a => a.correct).length;
+  const total = quiz.questions.length;
+  const pct = Math.round((correct/total)*100);
+  const passed = pct >= 70;
+  const xpGain = correct * 10 + (passed ? 50 : 0);
+
+  state.xp += xpGain;
+  state.bestStreak = Math.max(state.bestStreak, quiz.maxStreak);
+  if (pct === 100) state.perfectScores++;
+
+  const hist = state.quizHistory[quiz.track.id] || { best: 0, attempts: 0 };
+  hist.attempts++;
+  hist.best = Math.max(hist.best, pct);
+  hist.lastScore = pct;
+  state.quizHistory[quiz.track.id] = hist;
+
+  if (passed && !state.clearedTracks.includes(quiz.track.id)) {
+    state.clearedTracks.push(quiz.track.id);
+  }
+
+  checkBadges();
+  saveState();
+
+  // Render results
+  document.getElementById('scoreBig').textContent = pct + '%';
+  document.getElementById('scoreDetail').textContent = `${correct}/${total} correct · ${passed ? 'BREACH SUCCESSFUL' : 'BREACH FAILED — RETRY'}`;
+  document.getElementById('xpAward').textContent = `+${xpGain} XP`;
+
+  const newBadges = BADGES.filter(b => state.earnedBadges.includes(b.id) && !quiz._shownBadges?.includes(b.id));
+  const badgeEl = document.getElementById('badgeAward');
+  badgeEl.innerHTML = '';
+  if (passed && pct === 100) {
+    badgeEl.innerHTML = '<div class="badge-award">💎 PERFECT BREACH</div>';
+  }
+
+  showView('results');
+}
+
+document.getElementById('retryQuiz').addEventListener('click', () => startQuiz(quiz.track.id));
+document.getElementById('toDashboard').addEventListener('click', () => { renderDashboard(); showView('dashboard'); });
+document.getElementById('toMap').addEventListener('click', () => { renderMap(); showView('map'); });
+
+/* =========================================================
+   BADGES
+   ========================================================= */
+function checkBadges() {
+  BADGES.forEach(b => {
+    if (!state.earnedBadges.includes(b.id) && b.check(state)) {
+      state.earnedBadges.push(b.id);
+    }
+  });
+}
+
+/* =========================================================
+   DASHBOARD
+   ========================================================= */
+function renderDashboard() {
+  // Rank by XP
+  let rank = 'SCRIPT KIDDIE';
+  if (state.xp >= 2000) rank = 'GRID ARCHITECT';
+  else if (state.xp >= 1000) rank = 'NETRUNNER';
+  else if (state.xp >= 400) rank = 'DAEMON';
+  else if (state.xp >= 100) rank = 'OPERATIVE';
+
+  document.getElementById('statRank').textContent = rank;
+  document.getElementById('statXP').textContent = state.xp;
+  document.getElementById('statTracks').textContent = `${state.clearedTracks.length} / 6`;
+  document.getElementById('statStreak').textContent = state.bestStreak;
+
+  // Progress
+  const prog = document.getElementById('dashProgress');
+  prog.innerHTML = '';
+  TRACKS.forEach(t => {
+    const done = t.lessons.filter(l => state.completedLessons[t.id+'.'+l.id]).length;
+    const pct = Math.round((done/t.lessons.length)*100);
+    const cleared = state.clearedTracks.includes(t.id);
+    const best = state.quizHistory[t.id]?.best || 0;
+    const row = document.createElement('div');
+    row.style.cssText = 'margin-bottom:14px;';
+    row.innerHTML = `
+      <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:6px;">
+        <span style="color:var(--neon-cyan);">${t.num} · ${t.name}</span>
+        <span style="color:var(--text-dim);">LESSONS ${done}/${t.lessons.length} · QUIZ BEST ${best}% ${cleared?'· <span style="color:var(--neon-green)">CLEARED</span>':''}</span>
+      </div>
+      <div class="progress-bar"><span style="width:${pct}%"></span></div>
+    `;
+    prog.appendChild(row);
+  });
+
+  // Badges
+  const bg = document.getElementById('dashBadges');
+  bg.innerHTML = '';
+  BADGES.forEach(b => {
+    const earned = state.earnedBadges.includes(b.id);
+    const el = document.createElement('div');
+    el.className = 'badge ' + (earned ? 'earned' : 'locked');
+    el.innerHTML = `<div class="badge-icon">${b.icon}</div><div class="badge-name">${b.name}</div>`;
+    el.title = b.desc;
+    bg.appendChild(el);
+  });
+
+  // Certificate
+  document.getElementById('certBtn').disabled = state.clearedTracks.length < 6;
+}
+document.getElementById('certBtn').addEventListener('click', () => {
+  alert('📜 Certificate generation would produce a signed PDF with verification code. (Demo only)');
+});
+
+/* =========================================================
+   TOGGLES
+   ========================================================= */
+document.getElementById('fxBtn').addEventListener('click', (e) => {
+  document.body.classList.toggle('reduced');
+  e.target.classList.toggle('on');
+});
+document.getElementById('muteBtn').addEventListener('click', (e) => {
+  e.target.classList.toggle('on');
+  e.target.textContent = e.target.classList.contains('on') ? '🔇 MUTED' : '🔊 AUDIO';
+});
+
+/* =========================================================
+   INIT
+   ========================================================= */
+renderMap();
+</script>
+</body>
+</html>

@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NEON//SEC — Cybersecurity E-Learning Quiz</title>
+<style>
+  :root {
+    --bg: #05060f;
+    --panel: rgba(12, 16, 34, 0.88);
+    --cyan: #00f5ff;
+    --magenta: #ff2bd6;
+    --lime: #b6ff00;
+    --text: #e8fbff;
+    --muted: #9aa7c7;
+    --danger: #ff3b6b;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: "Segoe UI", Arial, sans-serif;
+    color: var(--text);
+    background:
+      radial-gradient(circle at top left, rgba(0,245,255,.18), transparent 32%),
+      radial-gradient(circle at bottom right, rgba(255,43,214,.20), transparent 34%),
+      linear-gradient(135deg, #05060f 0%, #090b1d 45%, #12061f 100%);
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,245,255,.08) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,43,214,.07) 1px, transparent 1px);
+    background-size: 42px 42px;
+    pointer-events: none;
+    mask-image: radial-gradient(circle at center, black 35%, transparent 90%);
+  }
+
+  .scanlines {
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(to bottom, rgba(255,255,255,.035) 0 1px, transparent 1px 4px);
+    pointer-events: none;
+    mix-blend-mode: overlay;
+  }
+
+  .wrap {
+    width: min(980px, calc(100% - 28px));
+    margin: 0 auto;
+    padding: 34px 0 60px;
+    position: relative;
+    z-index: 1;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 26px;
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 8px 14px;
+    border: 1px solid var(--cyan);
+    color: var(--cyan);
+    letter-spacing: .22em;
+    font-size: .72rem;
+    text-transform: uppercase;
+    box-shadow: 0 0 18px rgba(0,245,255,.35), inset 0 0 12px rgba(0,245,255,.15);
+    border-radius: 999px;
+    margin-bottom: 16px;
+  }
+
+  h1 {
+    font-size: clamp(2rem, 6vw, 4.3rem);
+    line-height: .95;
+    letter-spacing: -0.04em;
+    text-transform: uppercase;
+    margin: 0 0 12px;
+    background: linear-gradient(90deg, var(--cyan), #ffffff, var(--magenta));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 18px rgba(0,245,255,.45));
+  }
+
+  .subtitle {
+    color: var(--muted);
+    max-width: 720px;
+    margin: 0 auto;
+    line-height: 1.6;
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid rgba(0,245,255,.35);
+    border-radius: 22px;
+    padding: clamp(18px, 4vw, 34px);
+    box-shadow: 0 0 40px rgba(0,245,255,.12), inset 0 0 30px rgba(255,43,214,.05);
+    backdrop-filter: blur(10px);
+  }
+
+  .meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    color: var(--muted);
+    font-size: .85rem;
+    margin-bottom: 18px;
+  }
+
+  .meta span {
+    border: 1px solid rgba(255,255,255,.12);
+    padding: 6px 10px;
+    border-radius: 999px;
+  }
+
+  h2 {
+    font-size: clamp(1.25rem, 3vw, 1.8rem);
+    margin: 0 0 18px;
+    color: #fff;
+    text-shadow: 0 0 14px rgba(255,43,214,.55);
+  }
+
+  .options {
+    display: grid;
+    gap: 12px;
+  }
+
+  button.option {
+    width: 100%;
+    text-align: left;
+    padding: 15px 16px;
+    border-radius: 14px;
+    border: 1px solid rgba(0,245,255,.28);
+    background: linear-gradient(90deg, rgba(0,245,255,.08), rgba(255,43,214,.06));
+    color: var(--text);
+    font-size: 1rem;
+    cursor: pointer;
+    transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+  }
+
+  button.option:hover {
+    transform: translateX(6px);
+    border-color: var(--cyan);
+    box-shadow: 0 0 22px rgba(0,245,255,.25);
+  }
+
+  button.option.correct {
+    border-color: var(--lime);
+    background: rgba(182,255,0,.14);
+    box-shadow: 0 0 24px rgba(182,255,0,.28);
+  }
+
+  button.option.wrong {
+    border-color: var(--danger);
+    background: rgba(255,59,107,.16);
+    box-shadow: 0 0 24px rgba(255,59,107,.25);
+  }
+
+  .feedback {
+    min-height: 28px;
+    margin: 18px 0;
+    font-weight: 700;
+    color: var(--cyan);
+  }
+
+  .actions {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    align-items: center;
+    margin-top: 8px;
+  }
+
+  .btn {
+    border: none;
+    cursor: pointer;
+    padding: 13px 18px;
+    border-radius: 12px;
+    font-weight: 800;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: #031018;
+    background: linear-gradient(90deg, var(--cyan), var(--lime));
+    box-shadow: 0 0 22px rgba(0,245,255,.35);
+  }
+
+  .btn.secondary {
+    color: var(--text);
+    background: transparent;
+    border: 1px solid rgba(255,43,214,.55);
+    box-shadow: 0 0 18px rgba(255,43,214,.22);
+  }
+
+  .progress {
+    height: 10px;
+    background: rgba(255,255,255,.08);
+    border-radius: 999px;
+    overflow: hidden;
+    margin: 18px 0 24px;
+  }
+
+  .bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--cyan), var(--magenta), var(--lime));
+    box-shadow: 0 0 18px rgba(0,245,255,.7);
+    transition: width .35s ease;
+  }
+
+  .result {
+    text-align: center;
+  }
+
+  .score {
+    font-size: clamp(3rem, 10vw, 5.5rem);
+    color: var(--lime);
+    text-shadow: 0 0 24px rgba(182,255,0,.55);
+    margin: 12px 0;
+  }
+
+  footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: .78rem;
+    margin-top: 22px;
+  }
+</style>
+</head>
+<body>
+<div class="scanlines"></div>
+
+<main class="wrap">
+  <header>
+    <div class="badge">Cyberpunk Cybersecurity Training</div>
+    <h1>Neon Data Defense</h1>
+    <p class="subtitle">A quiz on quantum data handling, AI-generated content classification, provenance, HITL validation, DLP/CASB controls, adversarial testing, and audit trails.</p>
+  </header>
+
+  <section class="panel" id="quizPanel">
+    <div class="meta">
+      <span id="questionCounter">Question 1 / 10</span>
+      <span id="scoreChip">Score: 0</span>
+    </div>
+
+    <div class="progress"><div class="bar" id="progressBar"></div></div>
+
+    <h2 id="questionText">Loading question...</h2>
+    <div class="options" id="options"></div>
+
+    <div class="feedback" id="feedback"></div>
+
+    <div class="actions">
+      <button class="btn secondary" onclick="restartQuiz()">Restart</button>
+      <button class="btn" id="nextBtn" disabled onclick="nextQuestion()">Next</button>
+    </div>
+  </section>
+
+  <footer>Built for e-learning demo. Educational content only — not a substitute for formal security governance review.</footer>
+</main>
+
+<script>
+const questions = [
+  {
+    q: "In the quantum data handling checklist, which step comes first?",
+    options: ["Encode", "Audit", "Secure", "Govern"],
+    answer: 1,
+    why: "The checklist starts with Audit: inventory and classify data by sensitivity and confidentiality lifespan."
+  },
+  {
+    q: "Before quantum ingestion, what should organizations do to classical data?",
+    options: ["Encrypt it only after encoding", "Reduce its dimensionality", "Delete all metadata", "Convert everything to amplitude encoding"],
+    answer: 1,
+    why: "Preprocessing reduces classical data dimensionality before quantum ingestion."
+  },
+  {
+    q: "For mixed AI-generated and human-generated datasets, how should sensitivity be classified?",
+    options: ["Average the components", "Use the lowest-risk component", "Apply the highest-sensitivity rule", "Classify only after quantum encoding"],
+    answer: 2,
+    why: "The most sensitive component determines the sensitivity of the whole set."
+  },
+  {
+    q: "Why should hybrid detection be used for AI-generated content?",
+    options: ["No single method is foolproof", "Rule-based systems are always accurate", "ML cannot detect text", "Watermarks make detection unnecessary"],
+    answer: 0,
+    why: "Hybrid ML and rule-based approaches improve accuracy because no single technique is reliable alone."
+  },
+  {
+    q: "Which provenance method helps verify origin and creation history?",
+    options: ["C2PA Content Credentials or IPTC metadata", "Random pixel noise", "Deleting all logs", "Ignoring source data"],
+    answer: 0,
+    why: "Cryptographic provenance standards such as C2PA and IPTC help verify origin and modifications."
+  },
+  {
+    q: "When is human-in-the-loop review especially important?",
+    options: ["Only for public blog posts", "For high-stakes legal, medical, financial, or compliance content", "Never", "After data has been deleted"],
+    answer: 1,
+    why: "High-stakes AI-generated content requires human authentication and review."
+  },
+  {
+    q: "Where should AI classification rules be embedded to prevent unauthorized exfiltration?",
+    options: ["Only in browser bookmarks", "DLP and CASB tools", "Unrelated marketing pages", "Nowhere"],
+    answer: 1,
+    why: "AI data classification should integrate with DLP and Cloud Access Security Broker tools."
+  },
+  {
+    q: "What does red-teaming AI classifiers test?",
+    options: ["Whether systems resist manipulated or obfuscated content", "Only font rendering", "Network speed only", "Database backups only"],
+    answer: 0,
+    why: "Adversarial testing checks robustness against manipulated, obfuscated, or jailbroken AI-generated data."
+  },
+  {
+    q: "Why maintain audit trails for classified AI-generated data?",
+    options: ["To support accountability and regulatory audits", "To hide classification decisions", "To avoid documentation", "To remove provenance metadata"],
+    answer: 0,
+    why: "Audit logs show how and why data was classified, supporting accountability and compliance review."
+  },
+  {
+    q: "For classical channels carrying quantum-related data, what security controls are recommended?",
+    options: ["PQC plus crypto-agility", "No encryption", "Only public Wi-Fi", "Manual screenshots only"],
+    answer: 0,
+    why: "Apply post-quantum cryptography to classical data channels and maintain crypto-agility."
+  }
+];
+
+let current = 0;
+let score = 0;
+let answered = false;
+
+const questionText = document.getElementById("questionText");
+const optionsEl = document.getElementById("options");
+const feedback = document.getElementById("feedback");
+const nextBtn = document.getElementById("nextBtn");
+const questionCounter = document.getElementById("questionCounter");
+const scoreChip = document.getElementById("scoreChip");
+const progressBar = document.getElementById("progressBar");
+
+function render() {
+  answered = false;
+  nextBtn.disabled = true;
+  feedback.textContent = "";
+
+  const item = questions[current];
+  questionCounter.textContent = `Question ${current + 1} / ${questions.length}`;
+  scoreChip.textContent = `Score: ${score}`;
+  progressBar.style.width = `${(current / questions.length) * 100}%`;
+
+  questionText.textContent = item.q;
+  optionsEl.innerHTML = "";
+
+  item.options.forEach((opt, index) => {
+    const btn = document.createElement("button");
+    btn.className = "option";
+    btn.textContent = opt;
+    btn.onclick = () => selectAnswer(index, btn);
+    optionsEl.appendChild(btn);
+  });
+}
+
+function selectAnswer(index, selectedBtn) {
+  if (answered) return;
+  answered = true;
+
+  const item = questions[current];
+  const buttons = [...optionsEl.querySelectorAll("button")];
+
+  buttons.forEach((btn, i) => {
+    btn.disabled = true;
+    if (i === item.answer) btn.classList.add("correct");
+  });
+
+  if (index === item.answer) {
+    score++;
+    feedback.textContent = `Correct. ${item.why}`;
+    feedback.style.color = "var(--lime)";
+  } else {
+    selectedBtn.classList.add("wrong");
+    feedback.textContent = `Incorrect. ${item.why}`;
+    feedback.style.color = "var(--danger)";
+  }
+
+  scoreChip.textContent = `Score: ${score}`;
+  nextBtn.disabled = false;
+}
+
+function nextQuestion() {
+  current++;
+  if (current >= questions.length) {
+    showResult();
+  } else {
+    render();
+  }
+}
+
+function restartQuiz() {
+  current = 0;
+  score = 0;
+  document.getElementById("quizPanel").style.display = "block";
+  render();
+}
+
+function showResult() {
+  progressBar.style.width = "100%";
+  const panel = document.getElementById("quizPanel");
+  panel.innerHTML = `
+    <div class="result">
+      <div class="badge">Mission Complete</div>
+      <h2>Final Score</h2>
+      <div class="score">${score} / ${questions.length}</div>
+      <p style="color:var(--muted); max-width:620px; margin:0 auto 22px; line-height:1.6;">
+        Review the quantum data checklist, AI classification controls, provenance tracking, HITL validation, DLP/CASB integration, adversarial testing, and audit trails to strengthen your cybersecurity posture.
+      </p>
+      <button class="btn" onclick="restartQuiz()">Restart Quiz</button>
+    </div>
+  `;
+}
+
+render();
+</script>
+</body>
+</html>
